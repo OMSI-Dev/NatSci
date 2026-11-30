@@ -1,0 +1,7 @@
+# Projector power schedule. Install as the sosdemo user:  crontab projectors.crontab
+# (this replaces the user's crontab; if one exists, merge with `crontab -l` first)
+# Times are the server's local time (check with `date`).
+
+# m  h  dom mon dow  command
+20 23 *   *   *      $HOME/projectors/projector_cron.sh off
+30 8  *   *   *      $HOME/projectors/projector_cron.sh on
