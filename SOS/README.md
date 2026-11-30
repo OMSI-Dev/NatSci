@@ -31,35 +31,6 @@ This system provides synchronized control of:
 - **Network access** to SOS2 server (default: `\\sos2\AuxShare`)
 - **SSH keys** configured for SOS2 server
 
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   cd C:\Users\<username>\Documents\Github\NatSci\SOS
-   ```
-
-2. **Install Python dependencies**
-   ```bash
-   pip install PyQt5 pywin32
-   ```
-
-3. **Configure the system**
-   
-   Copy the example configuration:
-   ```bash
-   cd main\config
-   copy settings.json.example settings.json
-   ```
-   
-   Edit `settings.json` with your network settings (or use environment variables).
-
-4. **Verify network access**
-   
-   Ensure you can access:
-   - `\\sos2\AuxShare` - Network share
-   - `10.0.0.16:2468` - SOS server
-   - SSH access to `sos@10.0.0.16`
-
 ### Running the System
 
 ```bash
@@ -75,47 +46,6 @@ The system will:
 5. Start monitoring for clip changes
 
 Press `Ctrl+C` to stop gracefully.
-
-## Configuration
-
-### Method 1: JSON Configuration (Recommended)
-
-Create `main/config/settings.json`:
-
-```json
-{
-  "sos": {
-    "ip": "10.0.0.16",
-    "port": 2468
-  },
-  "pi": {
-    "ip": "10.10.51.111",
-    "enabled": false
-  },
-  "paths": {
-    "base_share": "\\\\sos2\\AuxShare"
-  },
-  "features": {
-    "nowplaying_enabled": false,
-    "audio_enabled": true
-  }
-}
-```
-
-See `config/settings.json.example` for all options.
-
-### Method 2: Environment Variables
-
-Set environment variables (overrides JSON):
-
-```bash
-set SOS_IP=10.0.0.16
-set PI_ENABLED=false
-set SOS_BASE_SHARE=\\sos2\AuxShare
-python sdc.py
-```
-
-See `config/.env.example` for all variables.
 
 ## Project Structure
 
@@ -171,19 +101,6 @@ main/
    - **Regular datasets**: Progress bar only
    - **Custom movies**: Progress bar + subtitles
    - **Credits**: Overlays hidden
-
-### Facilitation Controls
-
-Access the web interface at `10.0.0.16' on the 5G Network 
-
-**Available Controls:**
-- Play specific dataset
-- Next/Previous dataset
-- Volume up/down/mute
-- Facilitation mode (mutes audio, pauses Now Playing)
-- View current playlist
-
-See `Documentation/HTTP Server/sos.html` for the control interface.
 
 ### Debug Mode
 

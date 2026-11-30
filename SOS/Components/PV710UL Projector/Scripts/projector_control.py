@@ -11,6 +11,13 @@ import requests
 import sys
 import time
 
+"""
+PJ1 = "10.0.0.10"
+PJ2 = "10.0.0.11"
+PJ3 = "10.0.0.12"
+PJ4 = "10.0.0.13"
+"""
+
 PROJECTOR_IP = "10.10.51.100"
 BASE_URL = f"http://{PROJECTOR_IP}/cgi-bin/pjctrl.cgi.elf"
 
