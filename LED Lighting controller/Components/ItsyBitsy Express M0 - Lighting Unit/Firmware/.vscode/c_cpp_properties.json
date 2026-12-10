@@ -1,0 +1,93 @@
+//
+// !!! WARNING !!! AUTO-GENERATED FILE!
+// PLEASE DO NOT MODIFY IT AND USE "platformio.ini":
+// https://docs.platformio.org/page/projectconf/section_env_build.html#build-flags
+//
+{
+    "configurations": [
+        {
+            "name": "PlatformIO",
+            "includePath": [
+                "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/include",
+                "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/src",
+                "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/.pio/libdeps/adafruit_itsybitsy_m0/Adafruit BusIO",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/Wire",
+                "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/.pio/libdeps/adafruit_itsybitsy_m0/FastLED/src",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/SPI",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/Adafruit_ZeroDMA",
+                "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/.pio/libdeps/adafruit_itsybitsy_m0/FlashStorage/src",
+                "/home/autumngreen/.platformio/packages/framework-cmsis/CMSIS/Core/Include",
+                "/home/autumngreen/.platformio/packages/framework-cmsis-atmel/CMSIS/Device/ATMEL",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/cores/arduino",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/Adafruit_TinyUSB_Arduino/src/arduino",
+                "/home/autumngreen/.platformio/packages/framework-cmsis/CMSIS/DSP/Include",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/variants/itsybitsy_m0",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/CI_Tests",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/HID",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/I2S/src",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/SAMD_AnalogCorrection/src",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/SDU/src",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/Servo/src",
+                "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/USBHost/src",
+                ""
+            ],
+            "browse": {
+                "limitSymbolsToIncludedHeaders": true,
+                "path": [
+                    "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/include",
+                    "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/src",
+                    "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/.pio/libdeps/adafruit_itsybitsy_m0/Adafruit BusIO",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/Wire",
+                    "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/.pio/libdeps/adafruit_itsybitsy_m0/FastLED/src",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/SPI",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/Adafruit_ZeroDMA",
+                    "/home/autumngreen/NatSci/LED Lighting controller/Components/ItsyBitsy Express M0 - Lighting Unit/Firmware/.pio/libdeps/adafruit_itsybitsy_m0/FlashStorage/src",
+                    "/home/autumngreen/.platformio/packages/framework-cmsis/CMSIS/Core/Include",
+                    "/home/autumngreen/.platformio/packages/framework-cmsis-atmel/CMSIS/Device/ATMEL",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/cores/arduino",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/Adafruit_TinyUSB_Arduino/src/arduino",
+                    "/home/autumngreen/.platformio/packages/framework-cmsis/CMSIS/DSP/Include",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/variants/itsybitsy_m0",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/CI_Tests",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/HID",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/I2S/src",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/SAMD_AnalogCorrection/src",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/SDU/src",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/Servo/src",
+                    "/home/autumngreen/.platformio/packages/framework-arduino-samd-adafruit/libraries/USBHost/src",
+                    ""
+                ]
+            },
+            "defines": [
+                "PLATFORMIO=60200",
+                "ARDUINO_ITSYBITSY_M0",
+                "ADAFRUIT_ITSYBITSY_M0",
+                "CRYSTALLESS",
+                "ARM_MATH_CM0PLUS",
+                "__SAMD21G18A__",
+                "CFG_TUSB_CONFIG_FILE=tusb_config.h",
+                "USBCON=0",
+                "ARDUINO=10805",
+                "F_CPU=48000000L",
+                "USBCON",
+                "USB_VID=0x239A",
+                "USB_PID=0x800F",
+                "USB_PRODUCT=\"ItsyBitsy M0 Express\"",
+                "USB_MANUFACTURER=\"Adafruit\"",
+                "ARDUINO_ARCH_SAMD",
+                "USB_CONFIG_POWER=100",
+                "ARDUINO_SAMD_ADAFRUIT",
+                ""
+            ],
+            "cStandard": "gnu11",
+            "cppStandard": "gnu++11",
+            "compilerPath": "/home/autumngreen/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-gcc",
+            "compilerArgs": [
+                "-mcpu=cortex-m0plus",
+                "-mthumb",
+                ""
+            ]
+        }
+    ],
+    "version": 4
+}
