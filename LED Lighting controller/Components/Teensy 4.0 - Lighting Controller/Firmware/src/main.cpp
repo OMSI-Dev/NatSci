@@ -59,9 +59,23 @@
 #define ENCODER_A 15     // A1
 #define ENCODER_B 14     // B1
 
-// I2C Commands
-#define CMD_SEND_LED 0x30      // Send RGBW to LED (4 bytes: R, G, B, W)
-#define CMD_SAVE_LED 0x40      // Save RGBW to ItsyBitsy EEPROM (4 bytes: R, G, B, W)
+// I2C Commands (must match ItsyBitsy firmware)
+#define CMD_PING 0x10          // Link check, no LED change
+#define CMD_SEND_LED 0x30      // Send RGBW to LED (temporary display)
+#define CMD_SAVE_LED 0x40      // Save RGBW to ItsyBitsy flash (persistent)
+
+// Frame, here -> unit:  [CMD, SEQ, R, G, B, W, CHK]
+// Reply, unit -> here:  [SEQ, STATUS, R, G, B, W, CHK]  (R,G,B,W echo what the unit received)
+// CHK = 0xA5 XOR all preceding bytes.
+#define FRAME_LEN 7
+#define STATUS_OK 0x00
+#define STATUS_PENDING 0x01
+#define STATUS_BAD_CHK 0x02
+#define STATUS_BAD_LEN 0x03
+#define STATUS_BAD_CMD 0x04
+
+#define SAVE_CONFIRM_TIMEOUT_MS 600   // Flash write + LED refresh on the unit
+#define LINK_CHECK_INTERVAL_MS 2000
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
@@ -100,6 +114,16 @@ const unsigned long DEBOUNCE_DELAY = 200;
 unsigned long lastBlinkTime = 0;
 bool blinkState = false;
 const unsigned long BLINK_INTERVAL = 500;  // 500ms blink interval
+
+// Transient status message shown on the OLED
+const char* statusMsg = nullptr;
+unsigned long statusUntil = 0;
+const unsigned long STATUS_DURATION = 1500;
+
+void showStatus(const char* msg) {
+  statusMsg = msg;
+  statusUntil = millis() + STATUS_DURATION;
+}
 
 
 
@@ -155,35 +179,157 @@ void savePresetToEEPROM(uint8_t presetIndex) {
   Serial.println(presetColors[presetIndex].w);
 }
 
-// Send RGBW to ItsyBitsy LED strip (temporary display)
-void sendRGBWToLED(RGBWColor color) {
-  Wire1.beginTransmission(ITSYBITSY_ADDRESS);
-  Wire1.write(CMD_SEND_LED);
-  Wire1.write(color.r);
-  Wire1.write(color.g);
-  Wire1.write(color.b);
-  Wire1.write(color.w);
-  Wire1.endTransmission();
+enum LinkResult {
+  LINK_OK,            // Unit confirmed receipt (SEND/PING) or completion (SAVE)
+  LINK_NO_ACK,        // Nobody answered at the address (wiring/pull-ups/power)
+  LINK_NO_REPLY,      // Unit ACKed the write but returned no reply bytes
+  LINK_BAD_REPLY,     // Reply corrupt or for a different frame
+  LINK_MISMATCH,      // Unit echoed different RGBW than we sent
+  LINK_UNIT_BAD_CHK,  // Unit saw a corrupt frame
+  LINK_UNIT_BAD_LEN,  // Unit saw a truncated frame
+  LINK_UNIT_BAD_CMD,  // Unit did not recognise the command
+  LINK_TIMEOUT        // Unit received a save but never reported completion
+};
+
+const char* linkResultText(LinkResult r) {
+  switch(r) {
+    case LINK_OK:           return "OK";
+    case LINK_NO_ACK:       return "NO ACK: CHECK I2C";
+    case LINK_NO_REPLY:     return "NO REPLY FROM UNIT";
+    case LINK_BAD_REPLY:    return "BAD REPLY (NOISE?)";
+    case LINK_MISMATCH:     return "UNIT GOT WRONG DATA";
+    case LINK_UNIT_BAD_CHK: return "UNIT: BAD CHECKSUM";
+    case LINK_UNIT_BAD_LEN: return "UNIT: BAD LENGTH";
+    case LINK_UNIT_BAD_CMD: return "UNIT: BAD COMMAND";
+    case LINK_TIMEOUT:      return "UNIT SAVE TIMED OUT";
+  }
+  return "?";
 }
 
-// Save RGBW to ItsyBitsy EEPROM (persistent storage)
-void saveRGBWToItsyBitsy(RGBWColor color) {
+// Link health as last observed, shown in the OLED header
+bool linkOk = false;
+unsigned long lastLinkCheck = 0;
+uint8_t frameSeq = 0;
+uint8_t lastI2CError = 0;  // Wire endTransmission() code from the last NO_ACK
+
+uint8_t frameChecksum(const uint8_t* d, uint8_t n) {
+  uint8_t c = 0xA5;
+  for(uint8_t i = 0; i < n; i++) c ^= d[i];
+  return c;
+}
+
+// One write+read exchange. Returns LINK_OK for status OK, or PENDING when pendingIsOk.
+// Sets *stillPending when the unit reports it is not finished yet.
+LinkResult exchangeOnce(uint8_t cmd, RGBWColor color, bool pendingIsOk, bool* stillPending) {
+  *stillPending = false;
+  uint8_t seq = ++frameSeq;
+  uint8_t frame[FRAME_LEN] = {cmd, seq, color.r, color.g, color.b, color.w, 0};
+  frame[6] = frameChecksum(frame, FRAME_LEN - 1);
+
   Wire1.beginTransmission(ITSYBITSY_ADDRESS);
-  Wire1.write(CMD_SAVE_LED);
-  Wire1.write(color.r);
-  Wire1.write(color.g);
-  Wire1.write(color.b);
-  Wire1.write(color.w);
-  Wire1.endTransmission();
-  
-  Serial.print("✓ Saved to ItsyBitsy EEPROM: R=");
-  Serial.print(color.r);
-  Serial.print(" G=");
-  Serial.print(color.g);
-  Serial.print(" B=");
-  Serial.print(color.b);
-  Serial.print(" W=");
-  Serial.println(color.w);
+  Wire1.write(frame, FRAME_LEN);
+  lastI2CError = Wire1.endTransmission();
+  if(lastI2CError != 0) return LINK_NO_ACK;
+
+  // Poll for completion (SAVE) or take the first reply (SEND/PING)
+  unsigned long deadline = millis() + (pendingIsOk ? 20 : SAVE_CONFIRM_TIMEOUT_MS);
+  for(;;) {
+    uint8_t reply[FRAME_LEN];
+    if(Wire1.requestFrom((uint8_t)ITSYBITSY_ADDRESS, (uint8_t)FRAME_LEN) != FRAME_LEN) {
+      while(Wire1.available()) Wire1.read();
+      return LINK_NO_REPLY;
+    }
+    for(uint8_t i = 0; i < FRAME_LEN; i++) reply[i] = Wire1.read();
+
+    if(reply[6] != frameChecksum(reply, FRAME_LEN - 1) || reply[0] != seq) return LINK_BAD_REPLY;
+
+    switch(reply[1]) {
+      case STATUS_BAD_CHK: return LINK_UNIT_BAD_CHK;
+      case STATUS_BAD_LEN: return LINK_UNIT_BAD_LEN;
+      case STATUS_BAD_CMD: return LINK_UNIT_BAD_CMD;
+      case STATUS_OK:
+      case STATUS_PENDING:
+        if(cmd != CMD_PING &&
+           (reply[2] != color.r || reply[3] != color.g || reply[4] != color.b || reply[5] != color.w)) {
+          return LINK_MISMATCH;
+        }
+        if(reply[1] == STATUS_OK || pendingIsOk) return LINK_OK;
+        break;  // PENDING and caller wants completion: keep polling
+      default:
+        return LINK_BAD_REPLY;
+    }
+
+    if((long)(deadline - millis()) <= 0) {
+      *stillPending = true;
+      return LINK_TIMEOUT;
+    }
+    delay(5);
+  }
+}
+
+// Send a command and confirm it with the unit, retrying transient failures.
+// waitForCompletion: true for SAVE (wait until flash write is done), false for SEND/PING (receipt is enough).
+LinkResult transact(uint8_t cmd, RGBWColor color, bool waitForCompletion, uint8_t attempts) {
+  LinkResult res = LINK_NO_ACK;
+  for(uint8_t a = 0; a < attempts; a++) {
+    bool stillPending;
+    res = exchangeOnce(cmd, color, !waitForCompletion, &stillPending);
+    if(res == LINK_OK || res == LINK_UNIT_BAD_CMD || res == LINK_TIMEOUT) break;
+    delay(3);
+  }
+
+  linkOk = (res == LINK_OK);
+  if(res != LINK_OK) {
+    Serial.print("\xE2\x9C\x97 I2C link: ");
+    Serial.print(linkResultText(res));
+    if(res == LINK_NO_ACK) {
+      Serial.print(" (Wire1 error ");
+      Serial.print(lastI2CError);
+      Serial.print(")");
+    }
+    Serial.println();
+  }
+  return res;
+}
+
+// Send RGBW to ItsyBitsy LED strip (temporary display); true if the unit confirmed receipt
+bool sendRGBWToLED(RGBWColor color) {
+  return transact(CMD_SEND_LED, color, false, 2) == LINK_OK;
+}
+
+// Save RGBW to ItsyBitsy flash (persistent); true only once the unit confirms the write
+LinkResult saveRGBWToItsyBitsy(RGBWColor color) {
+  LinkResult res = transact(CMD_SAVE_LED, color, true, 2);
+  if(res == LINK_OK) {
+    Serial.print("\xE2\x9C\x93 ItsyBitsy confirmed save: R=");
+    Serial.print(color.r);
+    Serial.print(" G=");
+    Serial.print(color.g);
+    Serial.print(" B=");
+    Serial.print(color.b);
+    Serial.print(" W=");
+    Serial.println(color.w);
+  }
+  return res;
+}
+
+bool pingItsyBitsy() {
+  lastLinkCheck = millis();
+  return transact(CMD_PING, {0, 0, 0, 0}, false, 3) == LINK_OK;
+}
+
+void scanWire1() {
+  Serial.println("Scanning Wire1 (pins 16/17)...");
+  int found = 0;
+  for(uint8_t addr = 1; addr < 127; addr++) {
+    Wire1.beginTransmission(addr);
+    if(Wire1.endTransmission() == 0) {
+      Serial.print("  device at 0x");
+      Serial.println(addr, HEX);
+      found++;
+    }
+  }
+  if(found == 0) Serial.println("  no devices found - check wiring, pull-ups, ItsyBitsy power");
 }
 
 
@@ -210,108 +356,93 @@ void initializeEEPROM() {
   }
 }
 
+void drawHeader() {
+  display.setTextSize(1);
+  display.setTextWrap(false);
+  display.setTextColor(SSD1306_WHITE);
+
+  // Left: title (9 chars = 54px)
+  display.setCursor(0, 1);
+  display.print("RGBW CTRL");
+
+  // Middle: link status to the LED unit (confirmed by its replies)
+  display.setCursor(56, 1);
+  display.print(linkOk ? "L:OK" : "L:--");
+
+  // Right: edit tag, inverted and right-aligned (never overlaps the title)
+  const char* editModeLabels[] = {"NEUTRAL", "EDIT R", "EDIT G", "EDIT B", "EDIT W"};
+  const char* label = editModeLabels[editMode];
+  int w = strlen(label) * 6 + 4;
+  int x = SCREEN_WIDTH - w;
+  display.fillRect(x, 0, w, 9, SSD1306_WHITE);
+  display.setTextColor(SSD1306_BLACK);
+  display.setCursor(x + 2, 1);
+  display.print(label);
+  display.setTextColor(SSD1306_WHITE);
+
+  display.drawFastHLine(0, 10, SCREEN_WIDTH, SSD1306_WHITE);
+}
+
+void drawChannelRow(int y, char name, uint8_t value, bool active) {
+  const int BAR_X = 50;
+  const int BAR_W = SCREEN_WIDTH - BAR_X;  // 78px
+
+  // Active-channel marker
+  display.setCursor(0, y);
+  display.print(active ? ">" : " ");
+  display.print(name);
+  display.print(":");
+
+  // Value, right-aligned in a fixed 3-char column; blinks while editing
+  if(!(active && !blinkState)) {
+    display.setCursor(24 + (value < 10 ? 12 : (value < 100 ? 6 : 0)), y);
+    display.print(value);
+  }
+
+  // Level bar
+  display.drawRect(BAR_X, y, BAR_W, 8, SSD1306_WHITE);
+  int fill = ((BAR_W - 4) * value) / 255;
+  if(fill > 0) display.fillRect(BAR_X + 2, y + 2, fill, 4, SSD1306_WHITE);
+}
+
 void updateDisplay() {
   display.clearDisplay();
-  
-  // Title
+  drawHeader();
+
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
-  display.setCursor(0, 0);
-  display.println("RGBW LED Controller");
-  display.drawLine(0, 9, SCREEN_WIDTH, 9, SSD1306_WHITE);
-  
-  // Edit mode indicator
-  const char* editModeLabels[] = {"NEUTRAL", "EDIT R", "EDIT G", "EDIT B", "EDIT W"};
-  if(editMode > 0) {
-    display.setCursor(75, 0);
-    display.print("[");
-    display.print(editModeLabels[editMode]);
-    display.print("]");
-  }
-  
-  // Current preset info
+
   if(selectedPreset >= 0) {
-    display.setTextSize(1);
-    display.setCursor(0, 12);
-    if(animationMode) {
-      display.print("Animation Preset ");
+    if(statusMsg && (long)(statusUntil - millis()) > 0) {
+      // Status banner replaces the preset name line
+      display.fillRect(0, 12, SCREEN_WIDTH, 10, SSD1306_WHITE);
+      display.setTextColor(SSD1306_BLACK);
+      display.setCursor((SCREEN_WIDTH - strlen(statusMsg) * 6) / 2, 13);
+      display.print(statusMsg);
+      display.setTextColor(SSD1306_WHITE);
     } else {
-      display.print("Preset ");
+      display.setCursor(0, 13);
+      display.print(animationMode ? "Animation Preset " : "Preset ");
+      display.print(selectedPreset + 1);
     }
-    display.print(selectedPreset + 1);
-    
-    // Display RGBW values with blinking for active channel
-    display.setCursor(0, 24);
-    
-    // Red channel
-    if(editMode == 1 && !blinkState) {
-      display.print("R:   ");  // Blink off
-    } else {
-      display.print("R:");
-      display.print(currentColor.r);
-    }
-    
-    display.setCursor(0, 34);
-    
-    // Green channel
-    if(editMode == 2 && !blinkState) {
-      display.print("G:   ");  // Blink off
-    } else {
-      display.print("G:");
-      display.print(currentColor.g);
-    }
-    
-    display.setCursor(0, 44);
-    
-    // Blue channel
-    if(editMode == 3 && !blinkState) {
-      display.print("B:   ");  // Blink off
-    } else {
-      display.print("B:");
-      display.print(currentColor.b);
-    }
-    
-    display.setCursor(0, 54);
-    
-    // White channel
-    if(editMode == 4 && !blinkState) {
-      display.print("W:   ");  // Blink off
-    } else {
-      display.print("W:");
-      display.print(currentColor.w);
-    }
-    
-    // Show color preview bar
-    display.drawRect(60, 24, 60, 34, SSD1306_WHITE);
-    // Calculate brightness for monochrome display (including white channel)
-    uint8_t brightness = (currentColor.r + currentColor.g + currentColor.b + currentColor.w) / 4;
-    if(brightness > 128) {
-      display.fillRect(62, 26, 56, 30, SSD1306_WHITE);
-    }
+
+    drawChannelRow(24, 'R', currentColor.r, editMode == 1);
+    drawChannelRow(34, 'G', currentColor.g, editMode == 2);
+    drawChannelRow(44, 'B', currentColor.b, editMode == 3);
+    drawChannelRow(54, 'W', currentColor.w, editMode == 4);
   } else {
-    display.setTextSize(1);
-    display.setCursor(5, 16);
-    display.println("Select Preset 1-4");
-    display.setCursor(5, 28);
-    display.println("S5:EDIT S6:WRITE");
-    display.setCursor(5, 38);
-    display.println("S7:EXPORT S8:ANIM");
+    display.setCursor(0, 14);
+    display.print("Select Preset 1-4");
+    display.setCursor(0, 26);
+    display.print("S5:EDIT  S6:WRITE");
+    display.setCursor(0, 36);
+    display.print("S7:EXPORT S8:ANIM");
     if(animationMode) {
-      display.setCursor(5, 50);
-      display.println("[ANIMATION MODE]");
+      display.setCursor(0, 52);
+      display.print("[ANIMATION MODE]");
     }
   }
-  
-  // Show all preset colors at bottom
-  // display.setTextSize(1);
-  // display.setCursor(0, 56);
-  // display.print("1:");
-  // display.print(presetColors[0].r);
-  // display.print(",");
-  // display.print(presetColors[0].g);
-  // display.print(",");
-  // display.print(presetColors[0].b);
-  
+
   display.display();
 }
 
@@ -399,7 +530,8 @@ void checkButtons() {
         // Button S6 (WRITE): Save to ItsyBitsy EEPROM
         else if(i == 5) {
           if(selectedPreset >= 0) {
-            saveRGBWToItsyBitsy(currentColor);
+            LinkResult res = saveRGBWToItsyBitsy(currentColor);
+            showStatus(res == LINK_OK ? "SAVED & CONFIRMED" : linkResultText(res));
             editMode = 0;
           }
         }
@@ -411,6 +543,9 @@ void checkButtons() {
             sendRGBWToLED(currentColor);
             editMode = 0;
             Serial.println("Saved preset to Teensy EEPROM");
+            static char exportMsg[32];
+            snprintf(exportMsg, sizeof(exportMsg), "EXPORTED TO P%d", selectedPreset + 1);
+            showStatus(exportMsg);
           }
         }
         // Button S8 (ANIM): Toggle Animation Mode
@@ -461,30 +596,43 @@ void setup() {
   
   // Initialize I2C for ItsyBitsy (Wire1 on pins 16/17)
   Wire1.begin();
-  
+  Wire1.setClock(100000);
+
   delay(100);
-  
+
   // Initialize OLED display
   if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
     Serial.println("✗ OLED display failed!");
     for(;;);  // Stop if display fails
   }
-  
+
   // Show startup screen
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
-  display.setCursor(10, 9);
+  display.setCursor(10, 5);
   display.println("RGBW LED");
-  display.setCursor(10, 25);
+  display.setCursor(10, 17);
   display.println("Controller");
-  display.setCursor(20, 45);
-  display.println("Ready!");
   display.display();
-  
+
   // Initialize Teensy EEPROM (load or create RGB presets)
   initializeEEPROM();
-  
+
+  // Confirm the LED unit is alive (it needs a moment to boot after power-up)
+  scanWire1();
+  bool unitFound = false;
+  for(int i = 0; i < 5 && !unitFound; i++) {
+    unitFound = pingItsyBitsy();
+    if(!unitFound) delay(300);
+  }
+  display.setCursor(10, 35);
+  display.println(unitFound ? "LED unit: OK" : "LED unit: NOT FOUND");
+  display.setCursor(20, 50);
+  display.println("Ready!");
+  display.display();
+  Serial.println(unitFound ? "✓ LED unit responded to ping" : "✗ LED unit did not respond to ping");
+
   delay(2000);
   
   Serial.println("=== Teensy EEPROM RGBW Presets ===");
@@ -522,8 +670,20 @@ void loop() {
     }
   }
   
+  if(statusMsg && (long)(statusUntil - currentTime) <= 0) {
+    statusMsg = nullptr;
+    updateDisplay();
+  }
+
+  // Periodic heartbeat so a dropped link shows up without touching a control
+  if(currentTime - lastLinkCheck > LINK_CHECK_INTERVAL_MS) {
+    bool before = linkOk;
+    pingItsyBitsy();
+    if(linkOk != before) updateDisplay();
+  }
+
   checkButtons();
-  
+
   delay(10);
 }
 
