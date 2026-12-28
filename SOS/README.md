@@ -4,7 +4,7 @@ Keeps the OMSI Science on a Sphere exhibit in sync: the sphere, slides and subti
 
 ## Facilitator page
 
-Open this page using the **primary SOS iPad**, found in the server cabinet. (see [Troubleshooting](#troubleshooting)).
+Open this page using the **primary SOS iPad**, found in the server cabinet.
 
 | Section | Controls |
 |---|---|
@@ -27,7 +27,9 @@ Tap a row, then pick an option. One reset runs at a time; a banner shows progres
 
 ## Troubleshooting
 
-Try in order: **Restart** dataset, then **SOS** restart software, then **B-link** restart software, then **Reset all**.
+Using the facilitation controls, first try to **reset** the troublesome machine.
+
+If it's still unresponsive, try in order: **Restart** dataset, then **SOS** restart software, then **B-link** restart software, then **Reset all**.
 
 If the page can't connect at all after a few minutes, reboot the Beelink or SOS server by power cycling; 
 
