@@ -496,6 +496,17 @@ class AudioController:
             print(f"[Audio] Failed to get volume: {e}")
             return None
     
+    def get_mute(self):
+        """Return True/False for MPV's mute state, or None if it can't be read."""
+        ok, muted = self._get_property("mute")
+        return bool(muted) if ok and muted is not None else None
+
+    def reinitialize(self):
+        """Relaunch MPV on SOS2 (e.g. after the server rebooted)."""
+        self.is_initialized = False
+        self._initialize_mpv()
+        return self.is_initialized
+
     def adjust_volume(self, delta):
         """
         Adjust volume by delta amount.

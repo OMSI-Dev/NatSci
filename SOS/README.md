@@ -1,215 +1,55 @@
 # SOS Control System
 
-**Science on a Sphere Control System** - A Python-based system for the NOAA Science on a Sphere installation at OMSI.
+Keeps the OMSI Science on a Sphere exhibit in sync: the sphere, slides and subtitles, ambient audio, and the Now Playing display. Control it from the **Facilitator page**.
 
-## Overview
+## Facilitator page
 
-This system provides synchronized control of:
--  **NOAA SOS Server** - Real-time communication with Science on a Sphere on-site server for front-end visualizations
--  **LibreOffice Impress** - Automated presentation navigation
--  **PyQt5 Overlays** - Progress bars and dual-language subtitles
--  **Remote Audio** - MPV playback with category-based ambient soundscapes
--  **Now Playing Display** - Raspberry Pi-based  information display for dataset collections
--  **(Pending) HTTP API** - Web-based facilitation controls
+Open this page using the **primary SOS iPad**, found in the server cabinet. (see [Troubleshooting](#troubleshooting)).
 
-## Features
+| Section | Controls |
+|---|---|
+| **Dataset** | **Prev** / **Next** change dataset. **Restart** replays the current one and re-syncs slides. |
+| **Volume** | **Mute** toggles ambient audio. **+** / **-** adjust the level. |
+| **History** | Recent events and errors (errors in red). |
 
- **Caching** - Minimizes server queries for fast response times  
- **Dual-Language Subtitles** - English and Spanish side-by-side for custom movies  
- **Ambient Audio** - Category-based background music with smooth fades  
- **Facilitation Mode** - Quick mute/pause controls via web interface  
- **Progress Tracking** - Real-time progress bar with slide markers  
- **Automatic Recovery** - Self-healing SSH and MPV connections  
+### Reset
 
-## Quick Start
+Tap a row, then pick an option. One reset runs at a time; a banner shows progress.
 
-### Prerequisites
+| Reset | Takes |
+|---|---|
+| SOS: Restart software (**try first**) | ~1 min |
+| SOS: Reboot machine | ~3 min |
+| B-link: Restart software | ~1 min |
+| B-link: Reboot machine | ~2 min |
+| Projectors: Power-cycle | ~5 min |
+| Reset all (press and hold) | ~10 min |
 
-- **Windows 10/11** (tested on Windows)
-- **Python 3.8+**
-- **LibreOffice 7.0+**
-- **Network access** to SOS2 server (default: `\\sos2\AuxShare`)
-- **SSH keys** configured for SOS2 server
+## Troubleshooting
 
-### Running the System
+Try in order: **Restart** dataset, then **SOS** restart software, then **B-link** restart software, then **Reset all**.
 
-```bash
-cd main
-python sdc.py
-```
+If the page can't connect at all after a few minutes, reboot the Beelink or SOS server by power cycling; 
 
-The system will:
-1. Connect to SOS server and load current playlist
-2. Sync cache if playlist has changed
-3. Launch LibreOffice Impress with the presentation
-4. Initialize MPV audio on remote server
-5. Start monitoring for clip changes
+If the Beelink still doesn't connect, run `python sdc.py` in `C:\OMSI\App\main` using the RustDesk interface on the SOS server.
 
-Press `Ctrl+C` to stop gracefully.
+## Utility commands
 
-## Project Structure
+Diagnostic scripts in `Components/SOS_Ring-Beelink/Utility Scripts/`. Run them with `python <script>` from any computer on the exhibit network, with SOS running and a playlist loaded.
 
-```
-main/
-├── sdc.py                      # Main entry point
-├── engine.py                   # Core orchestration engine
-├── cache_manager.py            # Playlist/metadata caching
-├── pp_init.py, pp_access.py   # LibreOffice control
-├── audio_init.py, audio_access.py  # Audio system
-├── overlay_progressBar.py      # Progress bar overlay
-├── overlay_subtitles.py        # Subtitle overlay
-├── config/                     # Configuration system
-│   ├── config.py               # Config management
-│   ├── constants.py            # System constants
-│   ├── settings.json.example   # Configuration template
-│   └── .env.example            # Environment variables template
-├── ref/                        # Reference data files
-│   ├── SOS_datasets.csv        # Clip-to-slide mappings
-│   └── audio/
-│       └── audio-list.csv      # Audio category mappings
-└── CODE_REVIEW.md              # Code organization review
-```
+| Script | Does |
+|---|---|
+| `1_test_connect.py` | Checks the SOS connection, shows the current clip |
+| `8_current_clip_info.py` | Full metadata for the current clip |
+| `6_get_playlist_info.py` | Playlist name, clip count, clip names |
+| `3_query_metadata.py` | One metadata field for every clip |
+| `4_playlist_all_metadata.py` | All metadata for every clip |
+| `5_download_playlist_file.py` | Downloads a dataset's `playlist.sos` |
+| `2_index_generate.py` | Builds a CSV index of all datasets (slow) |
+| `7_mpv_socket_test.py` | Tests the audio player (needs an SSH key for SOS2) |
+| `test_audio_debug.py` | Tests audio playback, volume, fades |
+| `sos_stopwatch.py` | Times how long each clip plays |
 
-## System Requirements
+## More
 
-### Hardware
-- **Control PC**: Beelink
-- **SOS2 Server**: Ubuntu Linux (also hosts MPV for audio)
-- **Raspberry Pi**: For Now Playing display
-
-### Network
-- All systems on same network
-- SSH key authentication to SOS2 server
-- Network share access to `\\sos2\AuxShare`
-
-### Software
-- Python 3.8+
-- PyQt5 (for overlays)
-- pywin32 (for COM automation)
-- LibreOffice 7.0+ (for presentation control)
-- MPV (on SOS2 server)
-- socat (on SOS2 server)
-
-## Usage
-
-### Normal Operation
-
-0. Run 'Start SOS' on SOS2's desktop
-1. Start the system: `python sdc.py`
-2. The system automatically monitors SOS for clip changes
-3. Overlays appear/hide based on dataset type:
-   - **Regular datasets**: Progress bar only
-   - **Custom movies**: Progress bar + subtitles
-   - **Credits**: Overlays hidden
-
-### Debug Mode
-
-Enable verbose logging in `config/settings.json`:
-
-```json
-{
-  "debug": {
-    "show_borders": true,
-    "verbose_ssh": true,
-    "verbose_mpv": true
-  }
-}
-```
-
-### Testing Utilities
-
-Utility scripts in `../Utility Scripts/`:
-- `1_test_connect.py` - Test SOS connection
-- `3_query_metadata.py` - Query clip metadata
-- `6_get_playlist_info.py` - View playlist structure
-- `7_mpv_socket_test.py` - Test MPV audio
-- `8_current_clip_info.py` - Check current clip
-
-### HTTP Facilitation API
-
-**Endpoints:**
-
-```javascript
-// Get system state
-POST / 
-{
-  "command": "GET_STATE"
-}
-
-// Get playlist
-POST /
-{
-  "command": "GET_PLAYLIST"  
-}
-
-// Play specific dataset
-POST /
-{
-  "command": "DATASET_PLAY",
-  "clip_number": 5
-}
-
-// Navigation
-POST /
-{
-  "command": "DATASET_NEXT"  // or DATASET_PREV
-}
-
-// Volume control
-POST /
-{
-  "command": "VOLUME_CONTROL",
-  "action": "UP"  // or "DOWN", "MUTE"
-}
-
-// Facilitation mode (pause and mute)
-POST /
-{
-  "command": "FACILITATION_TOGGLE",
-  "enable": true  // or false
-}
-```
-
-All responses return JSON:
-```json
-{
-  "status": "ok",  // or "error"
-  "message": "...",  // if error
-  ... // additional response data
-}
-```
-
-# TODO
-## Power Cycle SOS 
-
-Create cron job + boot up service to run python script (launch SOS, enable auto run)
-1) At 1:00AM shut down
-2) At 8:00 AM boot up, start bootup service
-
-Follow [Venn Diagram's Setup Instructions] (https://github.com/OMSI-Dev/NatSci/tree/main/Climate%20Action%20Venn%20Diagram/Components/Beelink%20-%20Gameplay%20Display/Software) to setup system services. 
-
-### Bootup Service 
-- Start SOS with auto run 
-
-## Facilitation mode
-Create a desktop shortcut on SOS computer that launches python GUI message (SOS MUTED) with volume control, and unmute
-
-## Solve ambient audio issues
-Execute attempted fix 
-
-
-## Move B-link to 'game' account
-Make sure that it launches via 'game' account moving forward 
-
-## Ensure power cycling
-Will power cycling occur to what?
-(YES) Pi
-(?) Bee-link
-(??) SOS server 
-
-## NowPlaying Selector
-Fix the active dataset display
-
-## Change to sos demo account
-
-
+Technical docs: `Documentation/` and `Components/SOS_Server/SERVER_SPEC.md`. Previous full README: `../z_Archive/SOS_README_2026-12-28.md`.

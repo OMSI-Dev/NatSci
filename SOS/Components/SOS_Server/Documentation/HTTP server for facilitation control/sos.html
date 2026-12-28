@@ -1,1243 +1,658 @@
-<!-- Located on SOS server in /var/www/html/sos/index.html -->
-
 <!DOCTYPE html>
+<!-- Located on SOS server in /var/www/sos/index.html -->
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SOS Facilitation Control</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: Arial, Helvetica, sans-serif;
-            -webkit-user-select: none;
-            user-select: none;
-            -webkit-touch-callout: none;
-        }
-
-        body {
-            background: #edecea;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            padding: 30px 20px;
-        }
-
-        .container {
-            background: #ffffff;
-            border-radius: 0;
-            box-shadow: none;
-            border: 1px solid #c8c4be;
-            padding: 24px;
-            max-width: 560px;
-            width: 100%;
-        }
-
-        .header {
-            text-align: left;
-            margin-bottom: 16px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #cc0000;
-        }
-
-        h1 {
-            color: #1a1a1a;
-            font-size: 16px;
-            font-weight: 700;
-            margin-bottom: 2px;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-        }
-
-        .subtitle {
-            color: #999;
-            font-size: 11px;
-            font-weight: 400;
-            letter-spacing: 0.5px;
-        }
-
-        /* Facilitation Toggle */
-        .facilitation-section {
-            background: #f7f5f2;
-            border: 1px solid #ddd;
-            border-radius: 0;
-            padding: 14px 16px;
-            margin-bottom: 8px;
-            text-align: left;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .facilitation-label {
-            color: #cc0000;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .toggle-container {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .toggle-switch {
-            position: relative;
-            width: 52px;
-            height: 26px;
-            background: #ccc;
-            border-radius: 0;
-            cursor: pointer;
-            transition: background 0.2s;
-            border: 1px solid #bbb;
-        }
-
-        .toggle-switch.active {
-            background: #cc0000;
-            border-color: #aa0000;
-        }
-
-        .toggle-switch::after {
-            content: '';
-            position: absolute;
-            top: 3px;
-            left: 3px;
-            width: 18px;
-            height: 18px;
-            background: white;
-            border-radius: 0;
-            transition: left 0.2s;
-        }
-
-        .toggle-switch.active::after {
-            left: 29px;
-        }
-
-        .toggle-status {
-            font-size: 12px;
-            font-weight: 700;
-            color: #999;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .toggle-status.active {
-            color: #cc0000;
-        }
-
-        /* Panel headers (shared by settings + dataset) */
-        .settings-header,
-        .dataset-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 9px 12px;
-            background: #f7f5f2;
-            border: 1px solid #ddd;
-            border-left: 3px solid #cc0000;
-            cursor: pointer;
-            margin-bottom: 1px;
-            transition: background 0.15s;
-            user-select: none;
-        }
-
-        .settings-header:hover,
-        .dataset-header:hover {
-            background: #f0ede8;
-        }
-
-        .settings-title,
-        .dataset-title {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            font-size: 11px;
-            font-weight: 700;
-            color: #cc0000;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .settings-icon {
-            font-size: 14px;
-            transition: none;
-        }
-
-        .settings-icon.holding {
-            animation: pulse 0.5s ease-in-out;
-            color: #cc3366;
-        }
-
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.2); }
-        }
-
-        .expand-icon {
-            font-size: 11px;
-            color: #999;
-            transition: transform 0.25s;
-            font-style: normal;
-        }
-
-        .expand-icon.expanded {
-            transform: rotate(90deg);
-        }
-
-        .settings-content {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.35s ease-in-out, opacity 0.25s;
-            opacity: 0;
-        }
-
-        .settings-content.expanded {
-            max-height: 300px;
-            opacity: 1;
-            margin-bottom: 8px;
-        }
-
-        .volume-controls {
-            background: #fff;
-            border: 1px solid #ddd;
-            border-top: none;
-            padding: 14px 16px;
-        }
-
-        .volume-display {
-            text-align: center;
-            margin-bottom: 14px;
-        }
-
-        .volume-label {
-            font-size: 10px;
-            color: #999;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 3px;
-        }
-
-        .volume-value {
-            font-size: 28px;
-            font-weight: 700;
-            color: #1a1a1a;
-        }
-
-        .volume-buttons {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 6px;
-        }
-
-        .btn {
-            padding: 9px 14px;
-            border: 1px solid #bbb;
-            border-radius: 0;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.15s, border-color 0.15s;
-            background: #f7f5f2;
-            color: #1a1a1a;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-
-        .btn:hover {
-            background: #edecea;
-            border-color: #999;
-        }
-
-        .btn:active {
-            background: #e0ddd8;
-        }
-
-        .btn-volume-up {
-            border-color: #cc0000;
-            color: #cc0000;
-        }
-
-        .btn-volume-up:hover {
-            background: #fff0f0;
-        }
-
-        .btn-volume-down {
-            border-color: #cc0000;
-            color: #cc0000;
-        }
-
-        .btn-volume-down:hover {
-            background: #fff0f0;
-        }
-
-        .btn-mute {
-            border-color: #aaa;
-            color: #555;
-        }
-
-        /* Secret Menu */
-        .secret-menu {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(180, 170, 160, 0.7);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.2s;
-        }
-
-        .secret-menu.active {
-            opacity: 1;
-            pointer-events: all;
-        }
-
-        .secret-content {
-            background: #fff;
-            border: 1px solid #c8c4be;
-            border-radius: 0;
-            padding: 24px;
-            max-width: 480px;
-            width: 90%;
-            box-shadow: none;
-        }
-
-        .secret-header {
-            margin-bottom: 18px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #cc0000;
-        }
-
-        .secret-header h2 {
-            color: #cc0000;
-            font-size: 13px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            margin-bottom: 2px;
-        }
-
-        .secret-header p {
-            color: #999;
-            font-size: 11px;
-        }
-
-        .secret-section {
-            margin-bottom: 18px;
-        }
-
-        .secret-section h3 {
-            color: #cc0000;
-            font-size: 10px;
-            margin-bottom: 8px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            border-bottom: 1px solid #e8e4df;
-            padding-bottom: 4px;
-        }
-
-        .fx-soundboard {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-        }
-
-        .fx-btn {
-            padding: 10px;
-            background: #f7f5f2;
-            color: #1a1a1a;
-            border: 1px solid #bbb;
-            border-radius: 0;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.15s;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .fx-btn:hover {
-            background: #edecea;
-            border-color: #cc0000;
-            color: #cc0000;
-        }
-
-        .audio-selector {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .audio-option {
-            padding: 8px 12px;
-            background: #f7f5f2;
-            border: 1px solid #ddd;
-            border-radius: 0;
-            cursor: pointer;
-            transition: background 0.15s;
-            font-size: 12px;
-            color: #1a1a1a;
-        }
-
-        .audio-option:hover {
-            background: #fce8ee;
-            border-color: #cc3366;
-            color: #cc3366;
-        }
-
-        .audio-option.selected {
-            background: #fce8ee;
-            border-color: #cc3366;
-            border-left: 3px solid #cc3366;
-            color: #cc3366;
-            font-weight: 700;
-        }
-
-        .close-secret {
-            margin-top: 16px;
-            width: 100%;
-            padding: 9px;
-            background: #f7f5f2;
-            color: #1a1a1a;
-            border: 1px solid #bbb;
-            border-radius: 0;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: background 0.15s;
-        }
-
-        .close-secret:hover {
-            background: #edecea;
-            border-color: #999;
-        }
-
-        /* Console/Log */
-        .console-section {
-            margin-top: 12px;
-        }
-
-        .console-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 4px;
-        }
-
-        .console-header h3 {
-            color: #cc0000;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .clear-btn {
-            padding: 3px 9px;
-            background: #f7f5f2;
-            color: #999;
-            border: 1px solid #ccc;
-            border-radius: 0;
-            font-size: 10px;
-            font-weight: 700;
-            cursor: pointer;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            transition: background 0.15s;
-        }
-
-        .clear-btn:hover {
-            background: #edecea;
-            color: #555;
-        }
-
-        .console {
-            background: #1a1a1a;
-            color: #10b981;
-            border-radius: 0;
-            border: 1px solid #333;
-            padding: 10px 12px;
-            font-family: 'Monaco', 'Courier New', monospace;
-            font-size: 11px;
-            max-height: 160px;
-            overflow-y: auto;
-            line-height: 1.5;
-        }
-
-        .console .error { color: #ef4444; }
-        .console .warning { color: #f59e0b; }
-        .console .info { color: #60a5fa; }
-        .console .success { color: #10b981; }
-
-        /* Status Indicator */
-        .status-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 7px 12px;
-            background: #f7f5f2;
-            border: 1px solid #ddd;
-            margin-bottom: 8px;
-            font-size: 11px;
-        }
-
-        .status-item {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-        }
-
-        .status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 0;
-            background: #bbb;
-        }
-
-        .status-dot.active {
-            background: #cc0000;
-            animation: blink 2s infinite;
-        }
-
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.35; }
-        }
-
-        .status-text {
-            color: #999;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        /* Scrollbar styling */
-        .console::-webkit-scrollbar { width: 6px; }
-        .console::-webkit-scrollbar-track { background: #111; }
-        .console::-webkit-scrollbar-thumb { background: #333; }
-        .console::-webkit-scrollbar-thumb:hover { background: #555; }
-
-        /* Dataset Panel */
-        .dataset-panel {
-            margin-bottom: 8px;
-        }
-
-        .dataset-content {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.35s ease-in-out, opacity 0.25s;
-            opacity: 0;
-        }
-
-        .dataset-content.expanded {
-            max-height: 600px;
-            opacity: 1;
-            margin-bottom: 8px;
-        }
-
-        .dataset-inner {
-            background: #fff;
-            border: 1px solid #ddd;
-            border-top: none;
-            padding: 14px 16px;
-        }
-
-        .dataset-nav {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            margin-bottom: 14px;
-        }
-
-        .btn-prev,
-        .btn-next {
-            border-color: #cc0000;
-            color: #cc0000;
-        }
-
-        .btn-prev:hover,
-        .btn-next:hover {
-            background: #fff0f0;
-        }
-
-        .dataset-list-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-        }
-
-        .dataset-list-label {
-            font-size: 10px;
-            font-weight: 700;
-            color: #999;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .btn-refresh {
-            padding: 3px 9px;
-            background: #f7f5f2;
-            color: #999;
-            border: 1px solid #ccc;
-            border-radius: 0;
-            font-size: 10px;
-            font-weight: 700;
-            cursor: pointer;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            transition: background 0.15s;
-        }
-
-        .btn-refresh:hover {
-            background: #edecea;
-        }
-
-        .dataset-list {
-            max-height: 260px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .dataset-list::-webkit-scrollbar { width: 5px; }
-        .dataset-list::-webkit-scrollbar-track { background: #f7f5f2; }
-        .dataset-list::-webkit-scrollbar-thumb { background: #ccc; }
-
-        .clip-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 7px 10px;
-            background: #fff;
-            border-bottom: 1px solid #e8e4df;
-            cursor: pointer;
-            transition: background 0.12s;
-            text-align: left;
-        }
-
-        .clip-item:last-child {
-            border-bottom: none;
-        }
-
-        .clip-item:hover {
-            background: #fce8ee;
-        }
-
-        .clip-item.active {
-            background: #fce8ee;
-            border-left: 3px solid #cc3366;
-        }
-
-        .clip-num {
-            font-size: 10px;
-            font-weight: 700;
-            color: #bbb;
-            min-width: 22px;
-        }
-
-        .clip-item.active .clip-num {
-            color: #cc3366;
-        }
-
-        .clip-name {
-            font-size: 12px;
-            font-weight: 400;
-            color: #1a1a1a;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .clip-item.active .clip-name {
-            color: #cc3366;
-            font-weight: 700;
-        }
-
-        .dataset-status {
-            padding: 16px;
-            color: #bbb;
-            font-size: 11px;
-            text-align: center;
-        }
-
-        /* Tooltips */
-        [data-tooltip] { position: relative; }
-
-        [data-tooltip]:hover::after {
-            content: attr(data-tooltip);
-            position: absolute;
-            bottom: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 4px 8px;
-            background: #333;
-            color: #fff;
-            font-size: 10px;
-            border-radius: 0;
-            white-space: nowrap;
-            margin-bottom: 4px;
-            z-index: 100;
-            letter-spacing: 0.5px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>SOS Facilitator</title>
+<style>
+    :root {
+        --bg: #000;
+        --surface: #0c0c0c;
+        --surface-hi: #161616;
+        --line: #1c1c1c;
+        --line-hi: #333;
+        --text: #f4f4f4;
+        --dim: #8b8b8b;
+        --faint: #555;
+        --danger: #ff5c5c;
+        --ok: #5ee08a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 20px 32px; }
+    .wrap { max-width: 560px; margin: 0 auto; }
+
+    /* ---------- header ---------- */
+    header { padding: 22px 0 0; }
+    .head-row { display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 12px; font-weight: 600; letter-spacing: .34em; color: var(--text); }
+    .conn { display: flex; align-items: center; font-size: 12px; color: var(--dim); }
+    .dot { width: 6px; height: 6px; background: var(--danger); margin-right: 8px; box-shadow: 0 0 0 3px rgba(255, 92, 92, .14); }
+    .conn.on .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(94, 224, 138, .14); }
+
+    .now { padding: 40px 0 34px; }
+    .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); }
+    .now-title { font-size: 32px; font-weight: 600; line-height: 1.12; letter-spacing: -.02em; margin-top: 12px; }
+    .now-sub { font-size: 14px; color: var(--dim); margin-top: 8px; font-variant-numeric: tabular-nums; }
+
+    h2 { font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); margin: 34px 0 12px 2px; }
+    h2:first-of-type { margin-top: 0; }
+
+    /* ---------- buttons ---------- */
+    button {
+        font: inherit; color: var(--text); background: var(--surface);
+        border: 1px solid var(--line);
+        cursor: pointer; -webkit-appearance: none; appearance: none;
+        transition: background .15s, border-color .15s, transform .1s, opacity .15s;
+    }
+    button:hover:not(:disabled) { border-color: var(--line-hi); }
+    button:active:not(:disabled) { background: var(--surface-hi); transform: scale(.98); }
+    button:disabled { opacity: .32; cursor: default; }
+    button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    svg { display: block; }
+
+    /* transport */
+    .transport { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-gap: 10px; gap: 10px; }
+    .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 88px; padding: 14px 6px; font-size: 13px; color: var(--dim); }
+    .tile svg { width: 24px; height: 24px; margin-bottom: 10px; color: var(--text); }
+    .tile:hover:not(:disabled) { color: var(--text); }
+
+    /* volume */
+    .card { background: var(--surface); border: 1px solid var(--line); padding: 16px; }
+    .vol-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; font-size: 13px; color: var(--dim); }
+    .vol-val { color: var(--text); font-variant-numeric: tabular-nums; }
+    .vol-row { display: grid; grid-template-columns: 52px 1fr; grid-gap: 14px; gap: 14px; align-items: center; }
+    .mute { width: 52px; height: 52px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+    .mute svg { width: 22px; height: 22px; }
+    .mute .x { display: none; }
+    .mute.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .mute.on .waves { display: none; }
+    .mute.on .x { display: inline; }
+    .vol-ctl { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+    .step { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; font-size: 24px; font-weight: 300; line-height: 1; color: var(--dim); }
+    .step:hover:not(:disabled) { color: var(--text); }
+    .step:active:not(:disabled) { background: var(--surface-hi); }
+    .vol-bar { position: relative; height: 28px; margin: 0 10px; }
+    .vol-bar:before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 4px; background: #242424; }
+    .vol-fill { position: absolute; left: 0; top: 12px; height: 4px; width: 0; background: var(--text); transition: width .2s; }
+    .vol-fill:after { content: ''; position: absolute; right: -8px; top: -6px; width: 16px; height: 16px; background: var(--text); box-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+
+    /* resets */
+    .list { background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+    .reset-item + .reset-item { border-top: 1px solid var(--line); }
+    .reset-head {
+        display: flex; justify-content: space-between; align-items: center; width: 100%;
+        background: transparent; border: 0; text-align: left; min-height: 64px; padding: 0 18px;
+    }
+    .reset-head:hover:not(:disabled) { background: #101010; }
+    .reset-head:active:not(:disabled) { transform: none; background: var(--surface-hi); }
+    .reset-head .name { font-size: 16px; font-weight: 500; }
+    .reset-head .right { display: flex; align-items: center; }
+    .reset-head .hint { font-size: 13px; color: var(--dim); margin-right: 12px; }
+    .chev { width: 8px; height: 8px; border-right: 1.5px solid var(--faint); border-bottom: 1.5px solid var(--faint); -webkit-transform: rotate(-45deg); transform: rotate(-45deg); transition: transform .2s; margin-right: 3px; }
+    .reset-item.open .chev { -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+    .confirm { display: none; padding: 2px 18px 18px; }
+    .reset-item.open .confirm { display: block; }
+    .confirm p { font-size: 14px; color: var(--dim); margin: 0 0 14px; line-height: 1.5; }
+    .confirm .opt { width: 100%; text-align: left; margin-bottom: 10px; padding: 14px 16px; background: var(--bg); font-size: 15px; font-weight: 500; }
+    .confirm .opt small { display: block; font-size: 13px; font-weight: 400; color: var(--dim); margin-top: 3px; line-height: 1.4; }
+    .confirm .cancel { width: 100%; border: 0; background: transparent; min-height: 44px; font-size: 14px; color: var(--dim); }
+    .confirm .cancel:active:not(:disabled) { background: transparent; transform: none; color: var(--text); }
+    .tag { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ok); margin-left: 10px; }
+
+    .hold { position: relative; overflow: hidden; width: 100%; min-height: 56px; margin-bottom: 10px; background: var(--bg); border-color: rgba(255, 92, 92, .55); color: var(--danger); font-size: 15px; font-weight: 500; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .hold .fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--danger); }
+    .hold.holding .fill { width: 100%; transition: width 1.5s linear; }
+    .hold.holding { color: #000; }
+    .hold span { position: relative; }
+    .hold:active:not(:disabled) { transform: none; background: var(--bg); }
+
+    /* history: monospace log, fixed columns */
+    #histList { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 13px; text-transform: lowercase; }
+    .hist-day { padding: 12px 18px 3px; font-size: 11px; letter-spacing: .08em; color: var(--faint); }
+    .hist-row { display: flex; align-items: baseline; padding: 2px 18px; line-height: 1.5; }
+    .hist-time { flex: none; width: 5ch; color: var(--dim); }
+    .hist-src { flex: none; width: 9ch; margin-left: 14px; color: var(--dim); }
+    .hist-msg { flex: 1; min-width: 0; margin-left: 14px; }
+    .hist-detail { color: var(--dim); }
+    .hist-row.bad .hist-msg { color: var(--danger); }
+    .hist-row.bad .hist-msg .hist-detail { color: var(--danger); opacity: .7; }
+    .hist-empty { padding: 18px; color: var(--dim); }
+    .hist-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--faint); }
+    .hist-sub { padding: 14px 18px 0; font-size: 11px; letter-spacing: .08em; color: var(--faint); }
+    .week { border-top: 1px solid var(--line); }
+    .week-head { display: flex; justify-content: space-between; align-items: center; width: 100%; background: transparent; border: 0; text-align: left; min-height: 48px; padding: 0 18px; font-family: inherit; font-size: 13px; text-transform: lowercase; }
+    .week-head:hover:not(:disabled) { background: #101010; }
+    .week-head:active:not(:disabled) { transform: none; background: var(--surface-hi); }
+    .week-head .right { display: flex; align-items: center; }
+    .week-head .hint { color: var(--dim); margin-right: 12px; }
+    .week.open .chev { -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+    .week-body { border-top: 1px solid var(--line); background: var(--bg); padding-bottom: 10px; }
+
+    /* status banner */
+    .banner { display: none; background: var(--surface); border: 1px solid var(--line-hi); padding: 14px 16px; margin: -8px 0 30px; font-size: 14px; }
+    .banner.show { display: block; }
+    .banner strong { display: block; font-weight: 600; margin-bottom: 3px; }
+    .banner span { color: var(--dim); }
+    .banner.bad { border-color: rgba(255, 92, 92, .5); }
+
+    /* console */
+    .console { border-top: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; height: 156px; flex: none; }
+    .console-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px 4px; font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); }
+    .console-head button { min-height: 28px; border: 0; background: transparent; padding: 0 4px; font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--dim); }
+    .console-head button:active:not(:disabled) { background: transparent; transform: none; color: var(--text); }
+    #console { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 20px 12px; font: 12px/1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #a8a8a8; }
+    #console .error { color: var(--danger); }
+    #console .success { color: var(--ok); }
+    #console .time { color: #4d4d4d; margin-right: 10px; }
+    #console::-webkit-scrollbar, main::-webkit-scrollbar { width: 6px; }
+    #console::-webkit-scrollbar-thumb, main::-webkit-scrollbar-thumb { background: #2a2a2a; }
+
+    @media (max-width: 380px) {
+        .now-title { font-size: 26px; }
+        .reset-head .hint { display: none; }
+    }
+</style>
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <div class="header">
-            <h1>SOS Control Panel</h1>
-            <p class="subtitle">Science on a Sphere &nbsp;•&nbsp; Facilitation Controls</p>
-        </div>
+<main>
+<div class="wrap">
 
-        <!-- Status Bar -->
-        <div class="status-bar">
-            <div class="status-item">
-                <div class="status-dot" id="connectionDot"></div>
-                <span class="status-text" id="connectionStatus">Connecting...</span>
-            </div>
-            <div class="status-item">
-                <span class="status-text">Vol: <strong id="statusVolume">--</strong></span>
-            </div>
+    <header>
+        <div class="head-row">
+            <h1>SOS</h1>
+            <div class="conn" id="conn"><span class="dot"></span><span id="connText">Connecting</span></div>
         </div>
-
-        <!-- Facilitation Toggle -->
-        <div class="facilitation-section">
-            <div class="facilitation-label">Facilitation Mode</div>
-            <div class="toggle-container">
-                <div class="toggle-switch" id="facilitationToggle" onclick="toggleFacilitation()" data-tooltip="Pause display & mute audio"></div>
-                <div class="toggle-status" id="toggleStatus">OFF</div>
-            </div>
+        <div class="now">
+            <div class="eyebrow">Now playing</div>
+            <div class="now-title" id="nowTitle">&mdash;</div>
+            <div class="now-sub" id="nowSub">&nbsp;</div>
         </div>
+    </header>
 
-        <!-- Advanced Settings -->
-        <div class="settings-section">
-            <div class="settings-header" onclick="toggleSettings()">
-                <div class="settings-title">
-                    <span class="settings-icon" id="settingsIcon"
-                          onmousedown="startHold()"
-                          onmouseup="endHold()"
-                          onmouseleave="endHold()"
-                          ontouchstart="startHold(event)"
-                          ontouchend="endHold()"
-                          data-tooltip="Hold for secret menu">»</span>
-                    <span>Advanced Settings</span>
-                </div>
-                <span class="expand-icon" id="expandIcon">›</span>
-            </div>
-            <div class="settings-content" id="settingsContent">
-                <div class="volume-controls">
-                    <div class="volume-display">
-                        <div class="volume-label">Volume Level</div>
-                        <div class="volume-value" id="volumeDisplay">--</div>
-                    </div>
-                    <div class="volume-buttons">
-                        <button class="btn btn-volume-up" onclick="adjustVolume('UP')" data-tooltip="Increase volume">
-                            Vol ↑
-                        </button>
-                        <button class="btn btn-volume-down" onclick="adjustVolume('DOWN')" data-tooltip="Decrease volume">
-                            Vol ↓
-                        </button>
-                        <button class="btn btn-mute" onclick="adjustVolume('MUTE')" data-tooltip="Toggle mute">
-                            🔇 Mute
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="banner" id="banner"><strong id="bannerTitle"></strong><span id="bannerText"></span></div>
 
-        <!-- Dataset Control -->
-        <div class="dataset-panel">
-            <div class="dataset-header" onclick="toggleDataset()">
-                <div class="dataset-title">
-                    <span>»</span>
-                    <span>Dataset Control</span>
-                </div>
-                <span class="expand-icon" id="datasetExpandIcon">›</span>
-            </div>
-            <div class="dataset-content" id="datasetContent">
-                <div class="dataset-inner">
-                    <div class="dataset-nav">
-                        <button class="btn btn-prev" onclick="prevClip()" data-tooltip="Previous dataset">← Prev</button>
-                        <button class="btn btn-next" onclick="nextClip()" data-tooltip="Next dataset">Next →</button>
-                    </div>
-                    <div class="dataset-list-header">
-                        <span class="dataset-list-label">Playlist<span id="playlistNameDisplay" style="font-weight:400;color:#555;text-transform:none;letter-spacing:0;margin-left:5px;"></span></span>
-                        <button class="btn-refresh" onclick="loadPlaylist()">↻ Refresh</button>
-                    </div>
-                    <div class="dataset-list" id="datasetList">
-                        <div class="dataset-status">Open to load playlist…</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <h2>Dataset</h2>
+    <div class="transport">
+        <button class="tile" data-live onclick="act('prev')">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="19,5 9,12 19,19"/><rect x="5" y="5" width="2.4" height="14" rx="1"/></svg>
+            Previous
+        </button>
+        <button class="tile" id="restartBtn" data-live onclick="act('restart')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v5h5"/></svg>
+            Restart
+        </button>
+        <button class="tile" data-live onclick="act('next')">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5,5 15,12 5,19"/><rect x="16.6" y="5" width="2.4" height="14" rx="1"/></svg>
+            Next
+        </button>
+    </div>
 
-        <!-- Console -->
-        <div class="console-section">
-            <div class="console-header">
-                <h3>Console</h3>
-                <button class="clear-btn" onclick="clearConsole()">Clear</button>
-            </div>
-            <div class="console" id="console">
-                <div class="info">[INFO] SOS Control Panel initialized</div>
-                <div class="info">[INFO] Connecting to engine...</div>
+    <h2>Volume</h2>
+    <div class="card">
+        <div class="vol-head"><span id="volLabel">Level</span><span class="vol-val" id="volText">&mdash;</span></div>
+        <div class="vol-row">
+            <button class="mute" id="muteBtn" data-live onclick="act('mute')" aria-label="Mute">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="4,9 8,9 13,5 13,19 8,15 4,15" stroke-width="1"/>
+                    <path class="waves" d="M16.5 9a4.2 4.2 0 0 1 0 6" fill="none"/>
+                    <path class="x" d="M17 9.5l5 5M22 9.5l-5 5" fill="none"/>
+                </svg>
+            </button>
+            <div class="vol-ctl">
+                <button class="step" data-live onclick="act('volDown')" aria-label="Volume down">&minus;</button>
+                <div class="vol-bar" aria-label="Volume"><div class="vol-fill" id="volFill"></div></div>
+                <button class="step" data-live onclick="act('volUp')" aria-label="Volume up">+</button>
             </div>
         </div>
     </div>
 
-    <!-- Secret Menu -->
-    <div class="secret-menu" id="secretMenu">
-        <div class="secret-content">
-            <div class="secret-header">
-                <h2>» Secret Menu</h2>
-                <p>Advanced Controls &amp; Features</p>
-            </div>
+    <h2 id="resetHead">Reset</h2>
+    <div class="hist-empty card" id="resetNote" style="display:none;font-size:14px">Reset and Restart need updated Beelink software, which is not installed yet.</div>
+    <div class="list" id="resetList">
 
-            <div class="secret-section">
-                <h3>» FX Soundboard</h3>
-                <div class="fx-soundboard">
-                    <button class="fx-btn" onclick="playFX(1)">FX 1</button>
-                    <button class="fx-btn" onclick="playFX(2)">FX 2</button>
-                    <button class="fx-btn" onclick="playFX(3)">FX 3</button>
-                    <button class="fx-btn" onclick="playFX(4)">FX 4</button>
-                    <button class="fx-btn" onclick="playFX(5)">FX 5</button>
-                    <button class="fx-btn" onclick="playFX(6)">FX 6</button>
-                </div>
+        <div class="reset-item" id="r-sos">
+            <button class="reset-head" data-live onclick="toggleReset('sos')"><span class="name">SOS</span><span class="right"><span class="hint">Sphere software</span><span class="chev"></span></span></button>
+            <div class="confirm">
+                <p>Choose how to reset the SOS server.</p>
+                <button class="opt" data-live onclick="doReset('sos','software')">Restart software<span class="tag">Try first</span><small>Closes SOS and starts it again. About 1 minute.</small></button>
+                <button class="opt" data-live onclick="doReset('sos','reboot')">Reboot machine<small>Restarts the whole server. About 3 minutes.</small></button>
+                <button class="cancel" onclick="toggleReset(null)">Cancel</button>
             </div>
-
-            <div class="secret-section">
-                <h3>» Audio Source Selector</h3>
-                <div class="audio-selector">
-                    <div class="audio-option selected" onclick="selectAudio(this, 'default')">
-                        Default Audio Track
-                    </div>
-                    <div class="audio-option" onclick="selectAudio(this, 'ambient')">
-                        Ambient Soundscape
-                    </div>
-                    <div class="audio-option" onclick="selectAudio(this, 'narration')">
-                        Narration Only
-                    </div>
-                    <div class="audio-option" onclick="selectAudio(this, 'music')">
-                        Music Only
-                    </div>
-                </div>
-            </div>
-
-            <button class="close-secret" onclick="closeSecretMenu()">Close</button>
         </div>
+
+        <div class="reset-item" id="r-blink">
+            <button class="reset-head" data-live onclick="toggleReset('blink')"><span class="name">B-link</span><span class="right"><span class="hint">Slides &amp; overlays</span><span class="chev"></span></span></button>
+            <div class="confirm">
+                <p>Choose how to reset the B-link.</p>
+                <button class="opt" data-live onclick="doReset('blink','software')">Restart software<span class="tag">Try first</span><small>Closes all instances and relaunches the app. About 1 minute.</small></button>
+                <button class="opt" data-live onclick="doReset('blink','reboot')">Reboot machine<small>Restarts the whole computer. About 2 minutes.</small></button>
+                <button class="cancel" onclick="toggleReset(null)">Cancel</button>
+            </div>
+        </div>
+
+        <div class="reset-item" id="r-projectors">
+            <button class="reset-head" data-live onclick="toggleReset('projectors')"><span class="name">Projectors</span><span class="right"><span class="hint">Power-cycle</span><span class="chev"></span></span></button>
+            <div class="confirm">
+                <p>Turns all projectors off, waits for them to cool down, then turns them on. About 5 minutes.</p>
+                <button class="opt" data-live onclick="doReset('projectors','power-cycle')">Power-cycle projectors</button>
+                <button class="cancel" onclick="toggleReset(null)">Cancel</button>
+            </div>
+        </div>
+
+        <div class="reset-item" id="r-all">
+            <button class="reset-head" data-live onclick="toggleReset('all')"><span class="name">Reset all</span><span class="right"><span class="hint">Full system reboot</span><span class="chev"></span></span></button>
+            <div class="confirm">
+                <p>This power-cycles the projectors, then reboots the SOS server and the B-link. The sphere will be dark for about 10 minutes. Are you sure?</p>
+                <button class="hold" id="holdBtn" data-live aria-label="Hold to reset everything"><div class="fill"></div><span>Hold to reset everything</span></button>
+                <button class="cancel" onclick="toggleReset(null)">Cancel</button>
+            </div>
+        </div>
+
     </div>
 
-    <script>
-        // ============================================
-        // BACKEND SOCKET COMMUNICATION (UNCHANGED)
-        // ============================================
-        const ENGINE_IP = 'localhost'; 
-        const ENGINE_PORT = '5000';
-        
-        let holdTimer = null;
-        let isHolding = false;
-        let facilitationEnabled = false;
+    <h2>History</h2>
+    <div class="list" id="histList"><div class="hist-empty">Loading&hellip;</div></div>
+    <div class="hist-foot"><span id="histMeta"></span></div>
 
-        // Console logging
-        function log(message, type = 'info') {
-            const timestamp = new Date().toLocaleTimeString();
-            const className = type;
-            const consoleElement = document.getElementById('console');
-            const line = document.createElement('div');
-            line.className = className;
-            line.textContent = `[${timestamp}] ${message}`;
-            consoleElement.appendChild(line);
-            consoleElement.scrollTop = consoleElement.scrollHeight;
-        }
+</div>
+</main>
 
-        function clearConsole() {
-            document.getElementById('console').innerHTML = '<div class="info">[INFO] Console cleared</div>';
-        }
+<section class="console">
+    <div class="console-head"><span>Console</span><button onclick="clearConsole()">Clear</button></div>
+    <div id="console"></div>
+</section>
 
-        // Update status displays
-        function updateStatus(data) {
-            if (data.facilitation_mode !== undefined) {
-                facilitationEnabled = data.facilitation_mode;
-                updateFacilitationUI();
-            }
-            if (data.volume !== undefined) {
-                document.getElementById('volumeDisplay').textContent = data.volume + '%';
-                document.getElementById('statusVolume').textContent = data.volume + '%';
-            }
-            if (data.muted !== undefined) {
-                // Could show mute status here if needed
-            }
-            
-            // Update connection status
-            document.getElementById('connectionDot').classList.add('active');
-            document.getElementById('connectionStatus').textContent = 'Connected';
-        }
+<script>
+    const ENGINE_IP = '10.0.0.17';
+    const ENGINE_PORT = 5000;
+    const ENGINE_URL = `http://${ENGINE_IP}:${ENGINE_PORT}`;
+    const POLL_MS = 3000;
+    const HOLD_MS = 1500;
+    const RESET_NAMES = { sos: 'SOS', blink: 'B-link', projectors: 'Projectors', all: 'Reset all' };
 
-        // Send command to engine (SOCKET FUNCTION - UNCHANGED)
-        async function sendCommand(commandData) {
-            const url = `http://${ENGINE_IP}:${ENGINE_PORT}`;
-            log(`Sending: ${JSON.stringify(commandData)}`, 'info');
+    const $ = id => document.getElementById(id);
+    let connected = false;
+    let resetPending = false;      // a reset was started (or seen) and hasn't finished yet
+    let resetLabel = '';
+    let offlineSince = null;
+    let lastResetMsg = '';
+    let state = {};
+    let engineCaps = null;         // null = unknown, false = engine predates RESET/DATASET_RESTART
+    let busy = false;
+    let openReset = null;
 
-            try {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(commandData)
-                });
+    // ---------- console ----------
+    function log(msg, type = '') {
+        const el = $('console');
+        const line = document.createElement('div');
+        if (type) line.className = type;
+        const t = document.createElement('span');
+        t.className = 'time';
+        t.textContent = new Date().toLocaleTimeString([], { hour12: false });
+        line.append(t, document.createTextNode(msg));
+        el.appendChild(line);
+        while (el.children.length > 300) el.removeChild(el.firstChild);
+        el.scrollTop = el.scrollHeight;
+    }
+    function clearConsole() { $('console').innerHTML = ''; }
 
-                const data = await response.json();
-                log(`Response: ${JSON.stringify(data)}`, 'info');
-                
-                updateStatus(data);
-                
-                if (data.status === 'ok') {
-                    log('✓ Command successful', 'success');
-                } else {
-                    log(`✗ Error: ${data.message || 'Unknown error'}`, 'error');
-                }
-                
-            } catch (error) {
-                log(`✗ Error: ${error.message}`, 'error');
-                document.getElementById('connectionDot').classList.remove('active');
-                document.getElementById('connectionStatus').textContent = 'Disconnected';
-                
-                if (error.message.includes('CORS') || error.message.includes('Failed to fetch')) {
-                    log('Make sure engine.py is running', 'warning');
-                }
-            }
-        }
-
-        // ============================================
-        // UI INTERACTIONS
-        // ============================================
-
-        // Facilitation Toggle
-        function toggleFacilitation() {
-            facilitationEnabled = !facilitationEnabled;
-            updateFacilitationUI();
-            fetch(`http://${ENGINE_IP}:${ENGINE_PORT}`, {
+    // ---------- engine ----------
+    async function send(body, timeoutMs = 8000) {
+        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = setTimeout(() => { if (ctl) ctl.abort(); }, timeoutMs);
+        try {
+            const opts = {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ command: 'FACILITATION_TOGGLE', enable: facilitationEnabled })
-            }).then(r => r.json()).then(data => {
-                if (data.status !== 'ok') log(`Facilitation error: ${data.message}`, 'error');
-            }).catch(err => log(`Facilitation error: ${err.message}`, 'error'));
+                body: JSON.stringify(body)
+            };
+            if (ctl) opts.signal = ctl.signal;
+            const attempt = fetch(ENGINE_URL, opts).then(r => r.json());
+            const limit = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeoutMs + 500));
+            const data = await Promise.race([attempt, limit]);
+            setConnected(true);
+            applyState(data);
+            return data;
+        } catch (e) {
+            setConnected(false);
+            return null;
+        } finally {
+            clearTimeout(timer);
         }
+    }
 
-        function updateFacilitationUI() {
-            const toggle = document.getElementById('facilitationToggle');
-            const status = document.getElementById('toggleStatus');
-            
-            if (facilitationEnabled) {
-                toggle.classList.add('active');
-                status.classList.add('active');
-                status.textContent = 'ON';
-            } else {
-                toggle.classList.remove('active');
-                status.classList.remove('active');
-                status.textContent = 'OFF';
-            }
+    function setConnected(on) {
+        if (on !== connected) {
+            if (on) log(offlineSince !== null ? 'Reconnected to engine' : 'Connected to engine', 'success');
+            else log('Lost connection to engine', 'error');
         }
+        connected = on;
+        offlineSince = on ? null : (offlineSince !== null ? offlineSince : Date.now());
+        render();
+    }
 
-        // ============================================
-        // DATASET CONTROL
-        // ============================================
+    function applyState(d) {
+        if (!d || d.status !== 'ok') return;
+        if (d.current_clip !== undefined) state.current_clip = d.current_clip;
+        if (d.current_title !== undefined) state.current_title = d.current_title;
+        if (d.volume !== undefined) state.volume = d.volume;
+        if (d.muted !== undefined) state.muted = d.muted;
+        if (d.facilitation_mode !== undefined || d.reset !== undefined) engineCaps = d.reset !== undefined;
 
-        let datasetLoaded = false;
-        let currentClipNumber = null;
-
-        function toggleDataset() {
-            const content = document.getElementById('datasetContent');
-            const icon = document.getElementById('datasetExpandIcon');
-            const isExpanding = !content.classList.contains('expanded');
-
-            if (isExpanding) {
-                content.classList.add('expanded');
-                icon.classList.add('expanded');
-                if (!datasetLoaded) loadPlaylist();
-                else pollCurrentClip();
-            } else {
-                content.classList.remove('expanded');
-                icon.classList.remove('expanded');
-            }
-        }
-
-        async function loadPlaylist() {
-            const listEl = document.getElementById('datasetList');
-            listEl.innerHTML = '<div class="dataset-status">Loading…</div>';
-            log('Fetching playlist from SOS...', 'info');
-
-            try {
-                const url = `http://${ENGINE_IP}:${ENGINE_PORT}`;
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ command: 'GET_PLAYLIST' })
-                });
-                const data = await response.json();
-
-                if (data.status !== 'ok' || !data.clips || data.clips.length === 0) {
-                    listEl.innerHTML = '<div class="dataset-status">No playlist loaded.</div>';
-                    log(`Playlist fetch failed: ${data.message || 'No clips'}`, 'error');
-                    return;
+        if (d.reset) {
+            if (d.reset.state === 'running') {
+                resetPending = true;
+                resetLabel = RESET_NAMES[d.reset.target] || 'Reset';
+                if (d.reset.message && d.reset.message !== lastResetMsg) {
+                    lastResetMsg = d.reset.message;
+                    log(`${resetLabel}: ${d.reset.message}`);
                 }
-
-                currentClipNumber = data.current_clip;
-                renderPlaylist(data.clips, data.current_clip);
-                datasetLoaded = true;
-                if (data.playlist_name) {
-                    document.getElementById('playlistNameDisplay').textContent = '— ' + data.playlist_name;
-                }
-                log(`Loaded ${data.clips.length} clips from "${data.playlist_name || 'unknown'}". Current: #${data.current_clip}`, 'success');
-
-            } catch (err) {
-                listEl.innerHTML = '<div class="dataset-status">Failed to load. Is engine running?</div>';
-                log(`Playlist load error: ${err.message}`, 'error');
+            } else if (resetPending) {
+                resetPending = false;
+                if (d.reset.state === 'error') log(`${resetLabel}: ${d.reset.message}`, 'error');
+                else log(`${resetLabel}: finished`, 'success');
+                lastResetMsg = '';
             }
         }
+        render();
+    }
 
-        function renderPlaylist(clips, currentClip) {
-            const listEl = document.getElementById('datasetList');
-            listEl.innerHTML = '';
-            clips.forEach(clip => {
-                const item = document.createElement('div');
-                item.className = 'clip-item' + (clip.clip_number === currentClip ? ' active' : '');
-                item.id = `clip-${clip.clip_number}`;
-                item.onclick = () => playClip(clip.clip_number);
-                item.innerHTML = `<span class="clip-num">#${clip.clip_number}</span><span class="clip-name" title="${clip.name}">${clip.name}</span>`;
-                listEl.appendChild(item);
-            });
-            scrollToActiveClip();
-        }
-
-        function scrollToActiveClip() {
-            if (currentClipNumber === null) return;
-            const el = document.getElementById(`clip-${currentClipNumber}`);
-            if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
-
-        function setActiveClip(clipNumber) {
-            document.querySelectorAll('.clip-item').forEach(el => el.classList.remove('active'));
-            const el = document.getElementById(`clip-${clipNumber}`);
-            if (el) {
-                el.classList.add('active');
-                currentClipNumber = clipNumber;
-                el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // Fallback for engines that don't report current_title: look names up in the playlist.
+    const playlistNames = {};
+    let namesLoading = false, namesTriedAt = 0;
+    async function loadPlaylistNames() {
+        if (namesLoading || !connected || Date.now() - namesTriedAt < 30000) return;
+        namesLoading = true;
+        namesTriedAt = Date.now();
+        const d = await send({ command: 'GET_PLAYLIST' }, 8000);
+        if (d && d.status === 'ok' && d.clips) {
+            for (let i = 0; i < d.clips.length; i++) {
+                if (d.clips[i].name) playlistNames[d.clips[i].clip_number] = d.clips[i].name;
             }
         }
+        namesLoading = false;
+        render();
+    }
 
-        async function pollCurrentClip() {
-            try {
-                const url = `http://${ENGINE_IP}:${ENGINE_PORT}`;
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ command: 'GET_CURRENT_CLIP' })
-                });
-                const data = await response.json();
-                if (data.status === 'ok' && data.current_clip !== null) {
-                    setActiveClip(data.current_clip);
-                }
-            } catch (err) { /* silent */ }
+    // ---------- render ----------
+    function render() {
+        $('conn').classList.toggle('on', connected);
+        $('connText').textContent = connected ? 'Connected' : (resetPending ? 'Reconnecting' : 'Engine offline');
+
+        if (state.current_clip) {
+            const label = `Dataset ${state.current_clip}`;
+            const title = state.current_title || playlistNames[state.current_clip] || '';
+            const hasTitle = title && title !== label;
+            if (!title) loadPlaylistNames();
+            $('nowTitle').textContent = hasTitle ? title : label;
+            if (hasTitle) $('nowSub').textContent = label;
+            else $('nowSub').innerHTML = '&nbsp;';
+        } else {
+            $('nowTitle').textContent = '—';
+            $('nowSub').innerHTML = '&nbsp;';
         }
 
-        async function playClip(clipNumber) {
-            log(`Playing clip #${clipNumber}...`, 'info');
-            try {
-                const url = `http://${ENGINE_IP}:${ENGINE_PORT}`;
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ command: 'DATASET_PLAY', clip_number: clipNumber })
-                });
-                const data = await response.json();
-                if (data.status === 'ok') {
-                    setActiveClip(clipNumber);
-                    log(`▶ Playing clip #${clipNumber}`, 'success');
-                } else {
-                    log(`Failed to play clip #${clipNumber}: ${data.message}`, 'error');
-                }
-            } catch (err) {
-                log(`Play error: ${err.message}`, 'error');
+        const vol = state.volume;
+        const muted = state.muted === true;
+        $('volFill').style.width = (vol == null || muted ? 0 : vol) + '%';
+        $('volText').textContent = vol == null ? '—' : (muted ? 'Muted' : vol + '%');
+
+        const mb = $('muteBtn');
+        mb.classList.toggle('on', muted);
+        mb.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+
+        const banner = $('banner');
+        if (resetPending) {
+            banner.className = 'banner show';
+            $('bannerTitle').textContent = `${resetLabel || 'Reset'} in progress`;
+            $('bannerText').textContent = connected ? (lastResetMsg || 'Working') : 'Waiting for the engine to come back';
+        } else if (!connected) {
+            banner.className = 'banner show bad';
+            $('bannerTitle').textContent = 'Engine offline';
+            $('bannerText').textContent = `Cannot reach ${ENGINE_IP}:${ENGINE_PORT}. Retrying.`;
+        } else {
+            banner.className = 'banner';
+        }
+
+        const legacy = connected && engineCaps === false;
+        $('resetList').style.display = legacy ? 'none' : '';
+        $('resetNote').style.display = legacy ? '' : 'none';
+        $('restartBtn').style.display = legacy ? 'none' : '';
+        $('restartBtn').parentNode.style.gridTemplateColumns = legacy ? '1fr 1fr' : '';
+
+        const locked = !connected || resetPending || busy;
+        document.querySelectorAll('[data-live]').forEach(b => b.disabled = locked);
+        if (locked && openReset) toggleReset(null);
+    }
+
+    // ---------- controls ----------
+    const ACTIONS = {
+        mute:    { label: 'Toggle mute',      cmd: { command: 'VOLUME_CONTROL', action: 'MUTE' } },
+        volUp:   { label: 'Volume up',        cmd: { command: 'VOLUME_CONTROL', action: 'UP' } },
+        volDown: { label: 'Volume down',      cmd: { command: 'VOLUME_CONTROL', action: 'DOWN' } },
+        prev:    { label: 'Previous dataset', cmd: { command: 'DATASET_PREV' } },
+        next:    { label: 'Next dataset',     cmd: { command: 'DATASET_NEXT' } },
+        restart: { label: 'Restart dataset',  cmd: { command: 'DATASET_RESTART' } }
+    };
+
+    async function act(key) {
+        const a = ACTIONS[key];
+        busy = true; render();
+        const d = await send(a.cmd);
+        busy = false;
+        if (d && d.status === 'ok') log(a.label, 'success');
+        else log(`${a.label} failed${d && d.message ? ': ' + d.message : ''}`, 'error');
+        render();
+        if (key === 'prev' || key === 'next' || key === 'restart') setTimeout(poll, 1500);
+    }
+
+    // ---------- resets ----------
+    function toggleReset(name) {
+        openReset = (name === openReset) ? null : name;
+        document.querySelectorAll('.reset-item').forEach(el => el.classList.toggle('open', el.id === 'r-' + openReset));
+        cancelHold();
+    }
+
+    async function doReset(target, mode) {
+        toggleReset(null);
+        resetLabel = RESET_NAMES[target];
+        log(`${resetLabel}: requested (${mode})`);
+        busy = true; render();
+        const d = await send({ command: 'RESET', target, mode });
+        busy = false;
+        if (d && d.status === 'ok' && d.accepted) {
+            resetPending = true;
+            lastResetMsg = '';
+        } else {
+            log(`${resetLabel}: ${d && d.message ? d.message : 'engine did not respond'}`, 'error');
+        }
+        render();
+    }
+
+    // hold-to-confirm for Reset all
+    let holdTimer = null;
+    const holdBtn = $('holdBtn');
+    function startHold() {
+        if (holdBtn.disabled || holdTimer) return;
+        holdBtn.classList.add('holding');
+        holdTimer = setTimeout(() => { cancelHold(); doReset('all', 'reboot'); }, HOLD_MS);
+    }
+    function cancelHold() {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        holdBtn.classList.remove('holding');
+    }
+    // touch + mouse events (pointer events are missing on iOS < 13)
+    holdBtn.addEventListener('touchstart', e => { e.preventDefault(); startHold(); }, { passive: false });
+    ['touchend', 'touchcancel'].forEach(ev => holdBtn.addEventListener(ev, cancelHold));
+    holdBtn.addEventListener('mousedown', startHold);
+    ['mouseup', 'mouseleave'].forEach(ev => holdBtn.addEventListener(ev, cancelHold));
+    holdBtn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); startHold(); } });
+    holdBtn.addEventListener('keyup', cancelHold);
+    holdBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+    // ---------- polling ----------
+    let polling = false;
+    async function poll() {
+        if (polling || busy) return;
+        polling = true;
+        await send({ command: 'GET_STATE' }, 5000);
+        if (offlineSince && resetPending && Date.now() - offlineSince > 15 * 60 * 1000) {
+            resetPending = false;
+            log(`${resetLabel}: engine did not come back after 15 minutes`, 'error');
+            render();
+        }
+        polling = false;
+    }
+
+    // ---------- history ----------
+    const HISTORY_URL = 'history.json';
+    const HISTORY_MS = 60000;
+    const BLOCK_DAYS = 5;
+    const SOURCES = { beelink: 'beelink', server: 'server', sos: 'sos', projector: 'projector' };
+    const SRC_PREFIX = /^(beelink|server|sos software|sos|projectors?)\s+/i;
+    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    let historyData = null;
+    let openWeeks = {};
+
+    // "2026-12-28 08:00:02" -> { date: "Mon Dec 28", time: "08:00" } (no string Date parsing: old Safari chokes on it)
+    function fmtStamp(ts) {
+        const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(ts || '');
+        if (!m) return { date: '', time: ts || '' };
+        const h = parseInt(m[4], 10);
+        return {
+            date: DAYS[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()] + ' ' +
+                MONTHS[parseInt(m[2], 10) - 1] + ' ' + parseInt(m[3], 10),
+            time: m[4] + ':' + m[5]
+        };
+    }
+
+    function dayNumber(ts) {
+        const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(ts || '');
+        return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : NaN;
+    }
+
+    function dayLabel(dayNum) {
+        const d = new Date(dayNum * 86400000);
+        return DAYS[d.getUTCDay()] + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
+    }
+
+    function el(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+    }
+
+    function eventRow(e) {
+        const row = el('div', 'hist-row' + (e.ok === false ? ' bad' : ''));
+        row.appendChild(el('span', 'hist-time', fmtStamp(e.ts).time));
+        row.appendChild(el('span', 'hist-src', SOURCES[e.kind] || e.kind || ''));
+        const msg = el('span', 'hist-msg', String(e.label || '').replace(SRC_PREFIX, ''));
+        if (e.detail) msg.appendChild(el('span', 'hist-detail', ' · ' + e.detail));
+        row.appendChild(msg);
+        return row;
+    }
+
+    function appendRows(box, list) {
+        let day = null;
+        for (let i = 0; i < list.length; i++) {
+            const d = fmtStamp(list[i].ts).date;
+            if (d !== day) { box.appendChild(el('div', 'hist-day', d)); day = d; }
+            box.appendChild(eventRow(list[i]));
+        }
+    }
+
+    function toggleWeek(k) {
+        openWeeks[k] = !openWeeks[k];
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const box = $('histList');
+        box.innerHTML = '';
+        const meta = $('histMeta');
+        if (!historyData) {
+            box.appendChild(el('div', 'hist-empty', location.protocol === 'file:'
+                ? 'History loads only when this page is opened from http://10.0.0.16/'
+                : 'History unavailable'));
+            meta.textContent = '';
+            return;
+        }
+
+        // Group into BLOCK_DAYS-day blocks counted back from the server's "today"; block 0 = most recent.
+        const today = dayNumber(historyData.generated);
+        const blocks = {};
+        let maxBlock = 0;
+        const events = historyData.events || [];
+        for (let i = 0; i < events.length; i++) {
+            const dn = dayNumber(events[i].ts);
+            if (isNaN(dn) || isNaN(today)) continue;
+            const k = Math.max(0, Math.floor((today - dn) / BLOCK_DAYS));
+            (blocks[k] = blocks[k] || []).push(events[i]);
+            if (k > maxBlock) maxBlock = k;
+        }
+
+        box.appendChild(el('div', 'hist-sub', 'Last ' + BLOCK_DAYS + ' days'));
+        const recent = blocks[0] || [];
+        if (!recent.length) box.appendChild(el('div', 'hist-empty', 'Nothing recorded in the last ' + BLOCK_DAYS + ' days'));
+        appendRows(box, recent);
+
+        for (let k = 1; k <= maxBlock; k++) {
+            const list = blocks[k];
+            if (!list || !list.length) continue;
+            const open = !!openWeeks[k];
+            const item = el('div', 'week' + (open ? ' open' : ''));
+            const head = el('button', 'week-head');
+            const range = dayLabel(today - BLOCK_DAYS * k - (BLOCK_DAYS - 1)) + ' – ' + dayLabel(today - BLOCK_DAYS * k);
+            head.appendChild(el('span', 'name', range));
+            const right = el('span', 'right');
+            right.appendChild(el('span', 'hint', list.length + (list.length === 1 ? ' event' : ' events')));
+            right.appendChild(el('span', 'chev'));
+            head.appendChild(right);
+            head.onclick = (function (n) { return function () { toggleWeek(n); }; })(k);
+            item.appendChild(head);
+            if (open) {
+                const body = el('div', 'week-body');
+                appendRows(body, list);
+                item.appendChild(body);
             }
+            box.appendChild(item);
         }
 
-        async function nextClip() {
-            log('Navigating to next clip...', 'info');
-            try {
-                const url = `http://${ENGINE_IP}:${ENGINE_PORT}`;
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ command: 'DATASET_NEXT' })
-                });
-                const data = await response.json();
-                if (data.status === 'ok') {
-                    log('→ Next clip', 'success');
-                    setTimeout(pollCurrentClip, 800);
-                } else {
-                    log(`Next clip error: ${data.message}`, 'error');
-                }
-            } catch (err) {
-                log(`Next clip error: ${err.message}`, 'error');
-            }
+        let note = historyData.generated ? 'updated ' + fmtStamp(historyData.generated).time : '';
+        if (historyData.beelink && historyData.beelink.ok === false) {
+            note += (note ? ' · ' : '') + 'beelink power events unavailable (ssh not reachable)';
         }
+        meta.textContent = note;
+    }
 
-        async function prevClip() {
-            log('Navigating to previous clip...', 'info');
-            try {
-                const url = `http://${ENGINE_IP}:${ENGINE_PORT}`;
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ command: 'DATASET_PREV' })
-                });
-                const data = await response.json();
-                if (data.status === 'ok') {
-                    log('← Previous clip', 'success');
-                    setTimeout(pollCurrentClip, 800);
-                } else {
-                    log(`Prev clip error: ${data.message}`, 'error');
-                }
-            } catch (err) {
-                log(`Prev clip error: ${err.message}`, 'error');
-            }
-        }
+    function loadHistory() {
+        fetch(HISTORY_URL + '?t=' + Date.now(), { cache: 'no-store' })
+            .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(d => { historyData = d; renderHistory(); })
+            .catch(() => { if (!historyData) renderHistory(); });
+    }
 
-        // Also update GET_STATE to sync current clip highlight when it changes
-        const _origUpdateStatus = updateStatus;
-        function updateStatus(data) {
-            _origUpdateStatus(data);
-            if (data.current_clip !== undefined && data.current_clip !== null && datasetLoaded) {
-                setActiveClip(data.current_clip);
-            }
-        }
-
-        // Advanced Settings Toggle
-        function toggleSettings() {
-            const content = document.getElementById('settingsContent');
-            const icon = document.getElementById('expandIcon');
-            
-            if (content.classList.contains('expanded')) {
-                content.classList.remove('expanded');
-                icon.classList.remove('expanded');
-            } else {
-                content.classList.add('expanded');
-                icon.classList.add('expanded');
-                // Refresh volume when opening
-                sendCommand({ command: 'GET_STATE' });
-            }
-        }
-
-        // Volume Control
-        function adjustVolume(action) {
-            sendCommand({
-                command: 'VOLUME_CONTROL',
-                action: action
-            });
-        }
-
-        // Secret Menu (Hold Detection)
-        function startHold(e) {
-            if (e) e.preventDefault();
-            isHolding = true;
-            const icon = document.getElementById('settingsIcon');
-            icon.classList.add('holding');
-            
-            holdTimer = setTimeout(() => {
-                if (isHolding) {
-                    openSecretMenu();
-                    log('Secret menu accessed', 'warning');
-                }
-            }, 1500); // Hold for 1.5 seconds
-        }
-
-        function endHold() {
-            isHolding = false;
-            clearTimeout(holdTimer);
-            const icon = document.getElementById('settingsIcon');
-            icon.classList.remove('holding');
-        }
-
-        function openSecretMenu() {
-            document.getElementById('secretMenu').classList.add('active');
-        }
-
-        function closeSecretMenu() {
-            document.getElementById('secretMenu').classList.remove('active');
-        }
-
-        // Close secret menu when clicking outside
-        document.getElementById('secretMenu').addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeSecretMenu();
-            }
-        });
-
-        // Secret Menu Functions (Placeholders)
-        function playFX(number) {
-            log(`FX Sound ${number} triggered (not implemented)`, 'warning');
-            // TODO: Implement FX sound playback
-        }
-
-        function selectAudio(element, source) {
-            // Remove selected class from all options
-            document.querySelectorAll('.audio-option').forEach(opt => {
-                opt.classList.remove('selected');
-            });
-            // Add to clicked option
-            element.classList.add('selected');
-            log(`Audio source changed to: ${source} (not implemented)`, 'warning');
-            // TODO: Implement audio source switching
-        }
-
-        // ============================================
-        // INITIALIZATION
-        // ============================================
-
-        // Quietly probe engine on load — page remains functional if engine is offline
-        setTimeout(async () => {
-            try {
-                const response = await fetch(`http://${ENGINE_IP}:${ENGINE_PORT}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ command: 'GET_STATE' })
-                });
-                const data = await response.json();
-                updateStatus(data);
-                log('Engine connected', 'success');
-            } catch (err) {
-                log('Engine offline — controls will activate when connected', 'warning');
-            }
-        }, 1000);
-
-        // Optional: Auto-refresh state every 30 seconds
-        // setInterval(() => {
-        //     sendCommand({ command: 'GET_STATE' });
-        // }, 30000);
-
-        // Keyboard shortcut for secret menu (optional)
-        document.addEventListener('keydown', function(e) {
-            if (e.ctrlKey && e.shiftKey && e.key === 'S') {
-                openSecretMenu();
-            }
-        });
-    </script>
+    log('Facilitator page loaded');
+    render();
+    poll();
+    setInterval(poll, POLL_MS);
+    loadHistory();
+    setInterval(loadHistory, HISTORY_MS);
+</script>
 </body>
 </html>

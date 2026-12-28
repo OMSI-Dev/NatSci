@@ -15,6 +15,7 @@ from overlay_subtitles import SubtitleManager, SubtitleOverlay
 from overlay_progressBar import ProgressBarOverlay
 from config import get_config
 from config.constants import *
+from reset_actions import ResetManager
 
 # Load configuration
 config = get_config()
@@ -126,6 +127,47 @@ def recv_data(sock: socket.socket, timeout_idle: float = 1.0) -> bytes:
         sock.settimeout(orig_timeout)
     return bytes(buffer)
 
+def recv_request(conn: socket.socket, max_wait: float = 3.0) -> bytes:
+    """
+    Read one request. For HTTP, stop as soon as the headers and the
+    Content-Length body have arrived (no idle-timeout wait); for raw
+    socket clients fall back to the idle-timeout reader.
+    """
+    buffer = bytearray()
+    deadline = time.time() + max_wait
+    conn.settimeout(0.5)
+    try:
+        while time.time() < deadline:
+            try:
+                chunk = conn.recv(SOCKET_BUFFER_SIZE)
+            except socket.timeout:
+                if not buffer:
+                    continue
+                break
+            if not chunk:
+                break
+            buffer.extend(chunk)
+
+            if not buffer.startswith((b'POST', b'GET', b'OPTIONS')):
+                return bytes(buffer) + recv_data(conn)
+
+            head, sep, body = bytes(buffer).partition(b'\r\n\r\n')
+            if not sep:
+                continue
+            length = 0
+            for line in head.split(b'\r\n')[1:]:
+                name, _, value = line.partition(b':')
+                if name.strip().lower() == b'content-length':
+                    try:
+                        length = int(value.strip())
+                    except ValueError:
+                        length = 0
+            if len(body) >= length:
+                break
+    finally:
+        conn.settimeout(None)
+    return bytes(buffer)
+
 def parse_http_request(data: bytes) -> tuple:
     """
     Parse HTTP request and extract JSON body.
@@ -221,6 +263,15 @@ class SimplePPEngine:
         
         # Facilitation mode state
         self.facilitation_mode = False
+
+        # Reset actions and cached audio state (SSH queries stay out of HTTP requests)
+        self.reset_manager = ResetManager(self)
+        threading.Thread(target=self.reset_manager.record, daemon=True,
+                         args=("Beelink app started", "Engine launched"), kwargs={"attempts": 6}).start()
+        self._audio_state = {"volume": None, "muted": None}
+        self.sos_fail_count = 0
+        self.last_sos_reconnect = 0.0
+        threading.Thread(target=self._audio_poll_loop, daemon=True).start()
         
         print(f"[Engine] Initialized with CacheManager")
         if self.audio_enabled:
@@ -320,6 +371,26 @@ class SimplePPEngine:
             print(f"Error getting clip info: {e}")
             return None, None
 
+    def _watch_sos_connection(self, clip_number):
+        """Reconnect to SOS after it has restarted or the server has rebooted."""
+        if clip_number is not None:
+            self.sos_fail_count = 0
+            return
+        self.sos_fail_count += 1
+        if self.sos_fail_count < 3 or time.time() - self.last_sos_reconnect < 5:
+            return
+        self.last_sos_reconnect = time.time()
+        print("[Engine] Lost SOS connection, reconnecting...")
+        try:
+            if self.sock:
+                self.sock.close()
+        except Exception:
+            pass
+        self.sock = None
+        if self.connect_to_sos(timeout=2):
+            self.sos_fail_count = 0
+            self.last_clip_name = None
+
     def get_elapsed_time(self):
         """Get elapsed time since clip started (capped at current clip duration)."""
         if self.clip_start_time is None:
@@ -352,7 +423,7 @@ class SimplePPEngine:
                     conn, addr = server_sock.accept()
                     
                     # Receive data
-                    data = recv_data(conn)
+                    data = recv_request(conn)
                     
                     if data:
                         # Parse HTTP request
@@ -416,13 +487,18 @@ class SimplePPEngine:
             
             elif command == "GET_STATE":
                 with self.state_lock:
-                    return {
-                        "status": "ok",
-                        "facilitation_mode": self.facilitation_mode,
-                        "current_clip": self.current_clip_number,
-                        "volume": self.audio_controller.get_volume() if self.audio_enabled else None,
-                        "audio_enabled": self.audio_enabled
-                    }
+                    clip = self.current_clip_number
+                    facilitation = self.facilitation_mode
+                return {
+                    "status": "ok",
+                    "facilitation_mode": facilitation,
+                    "current_clip": clip,
+                    "current_title": self._clip_title(clip),
+                    "volume": self._audio_state["volume"],
+                    "muted": self._audio_state["muted"],
+                    "audio_enabled": self.audio_enabled,
+                    "reset": self.reset_manager.status()
+                }
 
             elif command == "GET_PLAYLIST":
                 return self._handle_get_playlist()
@@ -439,6 +515,15 @@ class SimplePPEngine:
                     return {"status": "error", "message": "Missing clip_number"}
                 return self._sos_nav_command(f'play {clip_number}\n')
 
+            elif command == "DATASET_RESTART":
+                return self._restart_dataset()
+
+            elif command == "RESET":
+                ok, message = self.reset_manager.start(data.get("target"), data.get("mode"))
+                if not ok:
+                    return {"status": "error", "message": message}
+                return {"status": "ok", "accepted": True}
+
             elif command == "GET_CURRENT_CLIP":
                 with self.state_lock:
                     return {"status": "ok", "current_clip": self.current_clip_number}
@@ -451,6 +536,47 @@ class SimplePPEngine:
         except Exception as e:
             return {"status": "error", "message": f"Error: {str(e)}"}
     
+    def _clip_title(self, clip_number):
+        """Display title for a clip number, from the cached playlist/metadata."""
+        try:
+            if clip_number and self.cache_manager and self.cache_manager.current_playlist:
+                clips = self.cache_manager.current_playlist.get('clips', [])
+                if 0 < clip_number <= len(clips):
+                    name = clips[clip_number - 1].get('name', '')
+                    metadata = self.cache_manager.get(name) or {}
+                    return metadata.get('movie-title', name)
+        except Exception:
+            pass
+        return None
+
+    def _audio_poll_loop(self):
+        """Refresh cached volume/mute from MPV every few seconds."""
+        while self.running:
+            if self.audio_enabled and self.audio_controller:
+                try:
+                    self._refresh_audio_state()
+                except Exception as e:
+                    print(f"[Engine] Audio poll error: {e}")
+            time.sleep(4)
+
+    def _refresh_audio_state(self):
+        self._audio_state = {
+            "volume": self.audio_controller.get_volume(),
+            "muted": self.audio_controller.get_mute(),
+        }
+
+    def _restart_dataset(self) -> dict:
+        """Replay the current clip on SOS and force the Beelink side to re-sync."""
+        with self.state_lock:
+            clip = self.current_clip_number
+        if not clip:
+            return {"status": "error", "message": "No dataset is playing"}
+        result = self._sos_nav_command(f'play {clip}\n')
+        if result.get("status") == "ok":
+            self.last_clip_name = None
+            self.current_slide = -1
+        return result
+
     def _sos_nav_command(self, command: str) -> dict:
         """Send a navigation command to SOS via a fresh socket connection."""
         try:
@@ -575,8 +701,8 @@ class SimplePPEngine:
             else:
                 return {"status": "error", "message": f"Unknown action: {action}"}
             
-            volume = self.audio_controller.get_volume()
-            return {"status": "ok", "volume": volume}
+            self._refresh_audio_state()
+            return {"status": "ok", **self._audio_state}
             
         except Exception as e:
             print(f"[Engine] Volume control error: {e}")
@@ -750,8 +876,11 @@ class SimplePPEngine:
     
     def run(self):
         """Main engine loop."""
-        if not self.connect_to_sos():
-            print("[Engine] ERROR: Failed to connect to SOS")
+        while self.running and not self.connect_to_sos():
+            print("[Engine] SOS not reachable yet, retrying in 5s...")
+            self.qapp.processEvents()
+            time.sleep(5)
+        if not self.running:
             return
         
         print("[Engine] Monitoring for clip changes...\n")
@@ -766,6 +895,7 @@ class SimplePPEngine:
                 
                 # 2. Get SOS Status
                 clip_number, clip_name = self.get_current_clip_info()
+                self._watch_sos_connection(clip_number)
                 
                 # 3. Handle Clip Logic
                 if clip_number and clip_name != self.last_clip_name:

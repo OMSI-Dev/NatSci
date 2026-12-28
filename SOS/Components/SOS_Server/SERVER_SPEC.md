@@ -31,6 +31,18 @@
 | Apache | HTTP facilitation server | TBD (see Documentation/HTTP server for facilitation control) |
 | cron / systemd | Scheduled power cycle (1:00 AM off, 8:00 AM on) | TODO, see `Scripts/Cron job/todo.txt` |
 
+## Facilitator Resets
+The Beelink engine runs these over SSH as the `sos` user (key auth); see the HTTP Facilitation API in the root `README.md`.
+
+| Item | Location / requirement |
+|---|---|
+| `sos_show_start.sh` | `~/sos-automation/` on the server; relaunches SOS and loads the playlist (SOS software reset) |
+| `projector_reset.sh` | `Scripts/projector_reset.sh`, deployed to `~/projectors/` (power-cycle: off, cool-down, on) |
+| Reboot permission | One-time: `sudo visudo -f /etc/sudoers.d/sos-reboot`, containing `sos ALL=(root) NOPASSWD: /usr/bin/systemctl reboot` |
+| Facilitator page | `/var/www/sos/index.html` (source: `Documentation/HTTP server for facilitation control/sos.html`) |
+
+Note: the SOS server is not set to start SOS at boot; `sos_show_start.sh` runs from cron at 8:00 AM, and the reboot reset runs it again once the server is back.
+
 ## Network
 | Device | IP | Notes |
 |---|---|---|
