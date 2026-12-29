@@ -32,8 +32,6 @@ Visitors place three RFID pieces to find matching climate groups. Uses a Teensy 
 
 Ten air tubes with floating balls light up a graph of carbon released over time. Uses a Teensy 4.1, distance sensors, LEDs and audio.
 
-![How Fast main circuit board](How%20Fast/Documentation/Fabrication/Hardware/Main%20Board.png)
-
 ## [Climate Impacts](Climate%20Impacts)
 
 Push-button audio in English and Spanish, using a Teensy and a Tsunami audio board.
