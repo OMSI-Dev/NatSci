@@ -24,15 +24,9 @@ Floor stomp game. Teensy boards read the input, and a Beelink mini PC runs the g
 
 Model energy grid. Magnet sensors read the energy pieces, a Teensy checks them, and city LEDs show the result.
 
-![City components and game piece containers](Energy-Transitions/Documentation/Photos/City%20Components%20and%20Pill%20Containers.jpeg)
-
-![Magnet sensor circuit boards](Energy-Transitions/Documentation/Photos/Magnet%20Sensor%20PCBs.jpeg)
-
 ## [Climate Action Venn Diagram](Climate%20Action%20Venn%20Diagram)
 
 Visitors place three RFID pieces to find matching climate groups. Uses a Teensy 4.0 and a Godot game on a Beelink.
-
-![Screen design for the results page](Climate%20Action%20Venn%20Diagram/Documentation/gameplay-design/Frontend%20Screen%20Designs/6_results.png)
 
 ## [How Fast](How%20Fast)
 
