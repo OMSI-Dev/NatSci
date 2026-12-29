@@ -46,7 +46,7 @@ Keeps the sphere, slides, subtitles, audio and Now Playing screen in sync. Staff
 
 ![Families watching weather patterns on Science on a Sphere](https://omsi.edu/wp-content/uploads/2026/09/2026-09-17-OMSI-Hall-of-Nat-Sci-Kids-DZC_1043-web-edited.jpg)
 
-## [Sit Spot immersive room](Tellart)
+## [TellArt immersive room](Tellart)
 
 Projection and sound room by [Tellart](https://www.tellart.com/). The repository holds its projector startup and shutdown scripts.
 
