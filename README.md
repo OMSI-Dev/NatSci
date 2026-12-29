@@ -6,14 +6,6 @@
 
 A bilingual, hands-on look at people, the environment and community climate action.
 
-## Tech and media
-
-- **Immersive multimedia room** by [Tellart](https://www.tellart.com/), motion-responsive, covering five Northwest bioregions.
-- **Science on a Sphere®** with new content and NOAA data.
-- **Story theater** showing short films on community climate solutions ([trailer](https://vimeo.com/1229716443/cae59798c7)).
-- **Clean energy interactive**, co-developed with PGE.
-- **Entrance sculpture** of reclaimed yellow cedar, with [Timberlab](https://timberlab.com/).
-
 ## Gallery
 
 ### Hands-on exhibits
